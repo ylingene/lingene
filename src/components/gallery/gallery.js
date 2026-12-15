@@ -133,8 +133,6 @@ Widow.propTypes = {
 
 const Gallery = ({ fluidImages }) => {
     const { ref: containerRef, width } = useResizeObserver()
-    // Breakpoints use media queries rather than window.innerWidth, which changes
-    // during iOS pinch-zoom and would flip the layout mid-gesture.
     const isMobileSmall = useMediaQuery(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
