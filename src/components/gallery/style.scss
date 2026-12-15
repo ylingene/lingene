@@ -5,6 +5,21 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
+
+    /**
+     * gatsby-plugin-image puts every main image on its own GPU layer
+     * (transform: translateZ(0); will-change: opacity). Browsers re-rasterizes
+     * each layer at the pinch-zoom scale, so memory grows with zoom² per
+     * image and large galleries crash when zooming or scrolling zoomed in.
+     * Mobile devices crash frequently because memory is limited. Let the images
+     * render as part of the page's own layer instead. The page layer is
+     * tiled and only drawn near the screen, so its memory stays about the
+     * same at any zoom level. The fade-in transition still works.
+     */
+    a [data-main-image] {
+        transform: none;
+        will-change: auto;
+    }
 }
 
 :export {
