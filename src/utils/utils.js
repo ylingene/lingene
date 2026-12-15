@@ -44,15 +44,8 @@ export const useMediaQuery = (query) => {
         setMatches(mediaQueryList.matches)
 
         const handleChange = (e) => setMatches(e.matches)
-
-        // Safari < 14 only supports the deprecated addListener/removeListener
-        if (mediaQueryList.addEventListener) {
-            mediaQueryList.addEventListener("change", handleChange)
-            return () =>
-                mediaQueryList.removeEventListener("change", handleChange)
-        }
-        mediaQueryList.addListener(handleChange)
-        return () => mediaQueryList.removeListener(handleChange)
+        mediaQueryList.addEventListener("change", handleChange)
+        return () => mediaQueryList.removeEventListener("change", handleChange)
     }, [query])
 
     return matches
