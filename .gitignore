@@ -64,6 +64,9 @@ public
 # VS Code
 .vscode
 
+# Claude
+.claude
+
 # Yarn
 yarn-error.log
 .pnp/
