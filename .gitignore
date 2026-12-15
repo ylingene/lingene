@@ -65,7 +65,9 @@ public
 .vscode
 
 # Claude
-.claude
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/notes/
 
 # Yarn
 yarn-error.log
