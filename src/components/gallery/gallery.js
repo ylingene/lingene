@@ -4,7 +4,7 @@ import React, { useEffect, useMemo } from "react"
 import PropTypes from "prop-types"
 import useResizeObserver from "use-resize-observer"
 import initializeLightbox, { GALLERY_ID, getLightboxData } from "./lightbox"
-import { useWindowDimensions } from "../../utils/utils"
+import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
 import "./photoswipe.scss"
@@ -20,6 +20,10 @@ const GALLERY_CONFIG = {
     targetRowHeight: 400,
     targetRowHeightTolerance: 0.25,
 }
+
+// Breakpoint queries matching the stylesheet media queries (see _variables.scss)
+const MOBILE_SMALL_QUERY = `(max-width: ${screen_mobile_small}px)`
+const DESKTOP_QUERY = `(min-width: ${screen_desktop}px)`
 
 /**
  * Returns mobile image sizes by using the galleryWidth as the image width
@@ -44,11 +48,12 @@ const getMobileImageSizes = (galleryWidth, imageDimensions) =>
  * The dimensions should be used with a wrapping div around the corresponding
  * image to allocate a defined height and width for the image to resize into.
  * @param {int} galleryWidth - integer size of the parent gallery container
- * @param {int} windowWidth - integer width of the viewport
+ * @param {boolean} isMobileSmall - whether the viewport is at or below the
+ * small mobile breakpoint
  * @param {*} images - list of GatsbyImageData images
  * @returns list of objects containing the height and width for each image
  */
-const getImageLayout = (galleryWidth, windowWidth, images) => {
+const getImageLayout = (galleryWidth, isMobileSmall, images) => {
     const imageDimensions = images.map(({ image }) => {
         const img = getImage(image)
         return {
@@ -63,7 +68,7 @@ const getImageLayout = (galleryWidth, windowWidth, images) => {
      * with consistent bottom margins) even with fullWidthBreakoutRowCadence
      * due to target height and tolerance.
      */
-    if (windowWidth <= screen_mobile_small) {
+    if (isMobileSmall) {
         return {
             boxes: getMobileImageSizes(galleryWidth, imageDimensions),
             widowCount: 0,
@@ -80,22 +85,16 @@ const getImageLayout = (galleryWidth, windowWidth, images) => {
 /**
  * Gets the loading behavior of the given image. Earlier images should be loaded
  * ASAP for a better user experience (reduce Largest Contentful Paint).
- * @param {int} windowWidth - integer width of the viewport
- * Note that this is an approximate to the actual device width.
+ * @param {boolean} isDesktop - whether the viewport is at or above the desktop
+ * breakpoint
  * @param {int} i - index of the photo in the gallery. Used to determine whether
  * to eager load the image or not.
  * @returns string "eager" or "lazy" denoting to eager or lazy loading the image
  */
-const getImageLoadBehavior = (windowWidth, i) => {
+const getImageLoadBehavior = (isDesktop, i) => {
     // Eager load the first few photos depending on the screen size. Screen sizes
     // smaller than desktop will have fewer images eager loaded.
-    let shouldEagerLoad = false
-    if (windowWidth < screen_desktop) {
-        shouldEagerLoad = i < 3
-    } else {
-        shouldEagerLoad = i < 6
-    }
-
+    const shouldEagerLoad = isDesktop ? i < 6 : i < 3
     return shouldEagerLoad ? "eager" : "lazy"
 }
 
@@ -134,13 +133,14 @@ Widow.propTypes = {
 
 const Gallery = ({ fluidImages }) => {
     const { ref: containerRef, width } = useResizeObserver()
-    const { width: windowWidth } = useWindowDimensions()
+    const isMobileSmall = useMediaQuery(MOBILE_SMALL_QUERY)
+    const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
     const galleryLayout = useMemo(() => {
-        return width && windowWidth
-            ? getImageLayout(width, windowWidth, fluidImages)
+        return width && isMobileSmall !== null
+            ? getImageLayout(width, isMobileSmall, fluidImages)
             : null
-    }, [fluidImages, width, windowWidth])
+    }, [fluidImages, width, isMobileSmall])
 
     useEffect(initializeLightbox, [])
 
@@ -161,7 +161,7 @@ const Gallery = ({ fluidImages }) => {
                         <GatsbyImage
                             image={getImage(image)}
                             alt={alt}
-                            loading={getImageLoadBehavior(windowWidth, i)}
+                            loading={getImageLoadBehavior(isDesktop, i)}
                         />
                     </a>
                 ))}

@@ -23,34 +23,30 @@ export const getPage = (location) => {
     }
 }
 
-// Window Dimension observer https://stackoverflow.com/a/36862446
-const getWindowDimensions = () => {
-    const { innerWidth: width, innerHeight: height } = window
-    return {
-        width,
-        height,
-    }
-}
-
-// Hook to get the viewport height and width to set accurate device breakpoints in code
-export const useWindowDimensions = () => {
-    const [windowDimensions, setWindowDimensions] = useState({
-        width: null,
-        height: null,
-    })
+/**
+ * Hook that tracks whether a CSS media query matches, so breakpoints in code
+ * line up exactly with the breakpoints used in the stylesheets.
+ *
+ * Media queries are evaluated against the layout viewport, so unlike
+ * window.innerWidth they don't change during mobile pinch-zoom (iOS WebKit
+ * reports the zoomed visual viewport in innerWidth). The listener also only
+ * fires when the query flips, not on every resize event.
+ *
+ * @param {string} query - media query, e.g. "(max-width: 400px)"
+ * @returns {boolean|null} whether the query matches; null until mounted since
+ * window is not defined during Gatsby SSR
+ */
+export const useMediaQuery = (query) => {
+    const [matches, setMatches] = useState(null)
 
     useEffect(() => {
-        // Set initial window dimensions once mounted. Cannot call in useState due to
-        // Gatsby SSR where window is not defined.
-        setWindowDimensions(getWindowDimensions())
+        const mediaQueryList = window.matchMedia(query)
+        setMatches(mediaQueryList.matches)
 
-        const handleResize = () => {
-            setWindowDimensions(getWindowDimensions())
-        }
+        const handleChange = (e) => setMatches(e.matches)
+        mediaQueryList.addEventListener("change", handleChange)
+        return () => mediaQueryList.removeEventListener("change", handleChange)
+    }, [query])
 
-        window.addEventListener("resize", handleResize)
-        return () => window.removeEventListener("resize", handleResize)
-    }, [])
-
-    return windowDimensions
+    return matches
 }
