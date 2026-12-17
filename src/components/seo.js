@@ -29,7 +29,11 @@ const Seo = ({ description, keywords, lang, meta, metaImage, title }) => {
         `
     )
 
-    const metaDescription = description || site.siteMetadata.description
+    // Collapse whitespace so hard-wrapped markdown excerpts don't carry literal
+    // newlines into meta tags
+    const metaDescription = (description || site.siteMetadata.description)
+        .replace(/\s+/g, " ")
+        .trim()
     const metaKeywords = site.siteMetadata.keywords.concat(keywords)
     const metaTitle = title || site.siteMetadata.title
     const image =
