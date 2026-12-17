@@ -2,7 +2,7 @@
 title: As Seasons Go
 location: Japan
 date: "2026-06-02"
-backgroundColor: "#e9c5d6"
+backgroundColor: "#eccbda"
 hero: ../../images/photography/japan-2026/shimanami-kaido-sakura.jpg
 heroAlt: Cherry blossom tree along the Shimanami Kaido, Japan
 photos: ../../galleries/japan-2026.yaml
