@@ -30,7 +30,7 @@ const Seo = ({ description, keywords, lang, meta, metaImage, title }) => {
     )
 
     // Collapse whitespace so hard-wrapped markdown excerpts don't carry literal
-    // newlines into meta tags (Discord renders them in link previews)
+    // newlines into meta tags
     const metaDescription = (description || site.siteMetadata.description)
         .replace(/\s+/g, " ")
         .trim()
