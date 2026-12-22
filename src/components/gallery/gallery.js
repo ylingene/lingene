@@ -1,9 +1,14 @@
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
-import React, { useEffect, useMemo } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
 import useResizeObserver from "use-resize-observer"
-import initializeLightbox, { GALLERY_ID, getLightboxData } from "./lightbox"
+import initializeLightbox, {
+    GALLERY_ID,
+    HOVER_WARM_DELAY_MS,
+    getLightboxData,
+    warmImage,
+} from "./lightbox"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -142,16 +147,42 @@ const Gallery = ({ fluidImages }) => {
             : null
     }, [fluidImages, width, isMobileSmall])
 
-    useEffect(initializeLightbox, [])
+    const lightboxRef = useRef(null)
+    const hoverTimer = useRef(null)
+
+    useEffect(() => {
+        const lightbox = initializeLightbox()
+        lightboxRef.current = lightbox
+        return () => {
+            lightbox.destroy()
+            lightboxRef.current = null
+        }
+    }, [])
+
+    // Filtering can remove a hovered link without a pointerleave event, leaving a
+    // timer with an outdated index. Also runs on unmount.
+    useEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
+
+    const warm = (i) => warmImage(lightboxRef.current, i)
+    const handlePointerEnter = (e, i) => {
+        // Touch warms immediately, a delay would use up the head start
+        if (e.pointerType !== "mouse") return warm(i)
+        hoverTimer.current = setTimeout(() => warm(i), HOVER_WARM_DELAY_MS)
+    }
 
     return (
         <div ref={containerRef} className={galleryContainer} id={GALLERY_ID}>
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => (
+                    // The rule can't see that getLightboxData provides the href
+                    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
                     <a
                         key={image.id}
                         rel="noreferrer"
                         {...getLightboxData(alt, image)}
+                        onPointerEnter={(e) => handlePointerEnter(e, i)}
+                        onPointerLeave={() => clearTimeout(hoverTimer.current)}
+                        onFocus={() => warm(i)}
                         style={{
                             height: galleryLayout.boxes[i].height,
                             width: galleryLayout.boxes[i].width,
