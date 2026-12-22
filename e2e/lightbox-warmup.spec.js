@@ -187,7 +187,6 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         expect(errors).toEqual([])
     })
 
-    // Time only moves in these tests when they say so
     test.describe("timing", () => {
         const openAndPauseClock = async (page) => {
             await page.clock.install({ time: "2020-06-01T00:00:00" })
