@@ -33,6 +33,6 @@ Never add to these to get a pass:
 ## Not covered by the tests
 
 -   iPhone crashes from GPU memory or pinch-zoom. One test guards against a known cause, but passing it doesn't show that a phone copes.
--   The lightbox warm-up, which prepares a photo on hover, touch or focus so it opens without a delay after the tab has been idle.
+-   Whether photos open in the lightbox without a delay after the tab has been idle. The code loads them early, on hover, touch or focus, but only a real browser left idle shows whether that's enough.
 
 For changes to the gallery, its images or PhotoSwipe, including upgrades, also test on an iPhone with the `/ios-mobile-testing` skill.
