@@ -1,0 +1,85 @@
+import fs from "fs"
+import path from "path"
+import { expect } from "@playwright/test"
+import yaml from "js-yaml"
+
+const ROOT = path.join(__dirname, "..")
+const COLLECTIONS_DIR = path.join(ROOT, "content/collections")
+const PAGES_DIR = path.join(ROOT, "src/pages")
+
+const readFile = (...paths) => fs.readFileSync(path.join(...paths), "utf8")
+
+/**
+ * Expected values, read from the site's source so the tests keep up with it
+ */
+
+const variables = readFile(ROOT, "src/styles/_variables.scss")
+const getBreakpoint = (name) =>
+    Number(variables.match(new RegExp(`\\$${name}: (\\d+);`))[1])
+
+export const breakpoints = {
+    mobileSmall: getBreakpoint("mobile-small"),
+    mobileMedium: getBreakpoint("mobile-medium"),
+    mobileLarge: getBreakpoint("mobile-large"),
+    desktop: getBreakpoint("desktop"),
+}
+
+// Returns the alt, type and file name of each photo in a gallery yaml file
+const readGallery = (...paths) =>
+    yaml.load(readFile(...paths)).map(({ alt, image, type }) => ({
+        alt,
+        type,
+        fileName: path.basename(image),
+    }))
+
+export const photographyPhotos = readGallery(
+    ROOT,
+    "content/galleries/photography.yaml"
+)
+
+// Every collection, newest first (the order the site links them in)
+export const collections = fs
+    .readdirSync(COLLECTIONS_DIR)
+    .map((slug) => {
+        const markdown = readFile(COLLECTIONS_DIR, slug, "index.md")
+        const { date, photos, title } = yaml.load(markdown.split("---")[1])
+        return {
+            date,
+            title,
+            path: `/photography/collections/${slug}`,
+            photos: readGallery(COLLECTIONS_DIR, slug, photos),
+        }
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+
+export const nostalgia = collections.find(({ title }) => title === "Nostalgia")
+
+// Every page on the site, e.g. src/pages/photography/index.js -> /photography
+export const pagePaths = fs
+    .readdirSync(PAGES_DIR, { recursive: true })
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => `/${file.replace(/(\/?index)?\.js$/, "")}`)
+    .concat(collections.map((collection) => collection.path))
+
+/**
+ * Page helpers
+ */
+
+// Each photo in the gallery is a link that opens the lightbox
+export const getPhotos = (page) => page.locator("#pswp-gallery > a")
+
+// The photo itself. Gatsby also puts an empty placeholder <img> in each link.
+export const getPhotoImages = (page) =>
+    getPhotos(page).locator("img[data-main-image]")
+
+// Photos aren't in the built HTML. Their links appear once the page has measured
+// the gallery's width, and Gatsby adds the images to the links after that.
+export const openGallery = async (page, url, photoCount) => {
+    await page.goto(url)
+    await expect(getPhotoImages(page)).toHaveCount(photoCount)
+}
+
+// Speeds up tests that don't look at the photos. The layout doesn't depend on
+// the photo files because their sizes are part of the page.
+export const blockPhotoDownloads = (page) =>
+    page.route(/\.jpg$/, (route) => route.abort())

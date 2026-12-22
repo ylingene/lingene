@@ -1,0 +1,192 @@
+import { test, expect } from "@playwright/test"
+import {
+    blockPhotoDownloads,
+    breakpoints,
+    collections,
+    getPhotoImages,
+    nostalgia,
+    openGallery,
+    photographyPhotos,
+} from "./helpers"
+
+const MOBILE = { width: 390, height: 844 }
+const DESKTOP = { width: 1440, height: 900 }
+
+const openPhotography = (page) =>
+    openGallery(page, "/photography", photographyPhotos.length)
+
+/**
+ * For each photo, returns the widths of the files the browser could choose from
+ * and which one it chose, how many pixels wide the photo is shown, and how many
+ * pixels wide the image's `sizes` attribute asks the file to be.
+ */
+const measureFiles = (page) =>
+    getPhotoImages(page).evaluateAll((images) =>
+        images.map((image) => {
+            // e.g. "/small.jpg 450w, /large.jpg 900w"
+            const files = image.srcset.split(",").map((file) => {
+                const [url, width] = file.trim().split(/\s+/)
+                return { url: new URL(url, document.baseURI).href, width }
+            })
+
+            // e.g. "(min-width: 1250px) 60vw, 100vw"
+            const [, size] = image.sizes
+                .split(",")
+                .map((rule) =>
+                    rule
+                        .trim()
+                        .match(/^(?:(\(.+\)) )?(\S+)$/)
+                        .slice(1)
+                )
+                .find(([media]) => !media || window.matchMedia(media).matches)
+            const ruler = document.createElement("div")
+            ruler.style.width = size
+            document.body.append(ruler)
+            const asked = ruler.getBoundingClientRect().width
+            ruler.remove()
+
+            return {
+                alt: image.alt,
+                widths: files.map(({ width }) => parseInt(width)),
+                chosen: files.findIndex(({ url }) => url === image.currentSrc),
+                shown: image.getBoundingClientRect().width * devicePixelRatio,
+                asked: asked * devicePixelRatio,
+            }
+        })
+    )
+
+// Photos further down only download once they're scrolled to
+const scrollToEachImage = async (images) => {
+    for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded()
+        await expect
+            .poll(() =>
+                image.evaluate((img) => img.complete && !!img.currentSrc)
+            )
+            .toBe(true)
+    }
+}
+
+test.describe("photos that load right away", () => {
+    const cases = [
+        { name: "desktop", width: breakpoints.desktop, count: 6 },
+        { name: "smaller screens", width: breakpoints.desktop - 1, count: 3 },
+    ]
+    cases.forEach(({ name, width, count }) => {
+        test(`first ${count} on ${name}`, async ({ page }) => {
+            await blockPhotoDownloads(page)
+            await page.setViewportSize({ width, height: 900 })
+            await openPhotography(page)
+
+            const expected = photographyPhotos.map((_, i) =>
+                i < count ? "eager" : "lazy"
+            )
+            await expect
+                .poll(() =>
+                    getPhotoImages(page).evaluateAll((images) =>
+                        images.map((image) => image.loading)
+                    )
+                )
+                .toEqual(expected)
+        })
+    })
+})
+
+test.describe("every image loads", () => {
+    const pages = [
+        { path: "/", count: 1 },
+        { path: "/photography", count: photographyPhotos.length },
+        { path: "/photography/collections", count: collections.length },
+        { path: nostalgia.path, count: nostalgia.photos.length },
+        { path: "/404", count: 1 },
+    ]
+    pages.forEach(({ path, count }) => {
+        test(`on ${path}`, async ({ page }) => {
+            const failed = []
+            page.on("requestfailed", (request) => {
+                if (request.resourceType() === "image") {
+                    failed.push(request.url())
+                }
+            })
+            page.on("response", (response) => {
+                const isImage = response.request().resourceType() === "image"
+                if (isImage && !response.ok()) {
+                    failed.push(`${response.status()} ${response.url()}`)
+                }
+            })
+
+            await page.goto(path)
+            const images = page.locator("main img[data-main-image]")
+            await expect(images).toHaveCount(count)
+            await scrollToEachImage(images)
+
+            expect(failed).toEqual([])
+            const brokenImages = await images.evaluateAll((imgs) =>
+                imgs.filter((img) => !img.naturalWidth).map((img) => img.src)
+            )
+            expect(brokenImages).toEqual([])
+        })
+    })
+})
+
+test.describe("photo files are the right size for the screen", () => {
+    // Browsers reuse larger files they already have, so each screen needs its
+    // own test: every test starts with an empty cache
+    const screens = [
+        { name: "desktop", viewport: DESKTOP, deviceScaleFactor: 1 },
+        { name: "2x desktop", viewport: DESKTOP, deviceScaleFactor: 2 },
+        { name: "3x mobile", viewport: MOBILE, deviceScaleFactor: 3 },
+    ]
+    screens.forEach(({ name, viewport, deviceScaleFactor }) => {
+        test.describe(name, () => {
+            test.use({ viewport, deviceScaleFactor })
+
+            test("sharp enough, and not needlessly large", async ({ page }) => {
+                await openPhotography(page)
+                await scrollToEachImage(getPhotoImages(page))
+
+                const photos = await measureFiles(page)
+                expect(photos).toHaveLength(photographyPhotos.length)
+                photos.forEach(({ alt, widths, chosen, shown, asked }) => {
+                    expect(chosen, `${alt}: file is in srcset`).not.toBe(-1)
+
+                    const largest = widths[widths.length - 1]
+                    expect(
+                        widths[chosen],
+                        `${alt}: file is sharp enough`
+                    ).toBeGreaterThanOrEqual(Math.min(shown, largest))
+
+                    // A photo is never wider than the window
+                    expect(
+                        asked,
+                        `${alt}: \`sizes\` asks for no more than the window's width`
+                    ).toBeLessThanOrEqual(viewport.width * deviceScaleFactor)
+
+                    // The smallest file that's as wide as `sizes` asks for
+                    const fits = widths.findIndex((width) => width >= asked)
+                    const ideal = fits === -1 ? widths.length - 1 : fits
+                    expect(
+                        chosen,
+                        `${alt}: file is at most one size too large`
+                    ).toBeLessThanOrEqual(ideal + 1)
+                })
+            })
+        })
+    })
+})
+
+test("photos don't get their own GPU layers, which crash iPhones when zooming", async ({
+    page,
+}) => {
+    await blockPhotoDownloads(page)
+    await page.setViewportSize(MOBILE)
+    await openPhotography(page)
+
+    const styles = await getPhotoImages(page).evaluateAll((images) =>
+        images.map((image) => {
+            const { transform, willChange } = getComputedStyle(image)
+            return `transform: ${transform}; will-change: ${willChange}`
+        })
+    )
+    expect([...new Set(styles)]).toEqual(["transform: none; will-change: auto"])
+})
