@@ -54,9 +54,15 @@ jobs:
             # Changes whenever a photo is added, replaced or removed
             - name: Identify the photos
               id: photos
+              env:
+                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js') }}
               run: |
                   hash=$(git lfs ls-files --long | cut -d ' ' -f 1 | sort | sha256sum | cut -d ' ' -f 1)
-                  echo "key=photos-$hash" >> "$GITHUB_OUTPUT"
+                  {
+                      echo "key=photos-$hash"
+                      echo "build-key=build-$SETUP-$hash"
+                      echo "build-key-prefix=build-$SETUP-"
+                  } >> "$GITHUB_OUTPUT"
 
             - name: Restore saved photos
               id: saved-photos
@@ -91,15 +97,46 @@ jobs:
                   path: .git/lfs
                   key: ${{ steps.photos.outputs.key }}
 
+            # Resizing every photo is most of the build. Pull requests start from a
+            # build saved by master, so they only resize new photos. Master only
+            # checks whether that build exists and always builds from scratch, so
+            # anything a saved build could hide still fails there.
+            - name: Restore a saved build
+              id: saved-build
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  # Gatsby needs both: the files, and its record of what's done
+                  path: |
+                      .cache
+                      public
+                  key: ${{ steps.photos.outputs.build-key }}
+                  # Accept a build with other photos, but not with other packages
+                  # or Gatsby settings
+                  restore-keys: ${{ steps.photos.outputs.build-key-prefix }}
+                  lookup-only: ${{ github.event_name == 'push' }}
+
             - name: Build the site
-              run: yarn build
+              run: |
+                  # Parcel can crash when it starts with an existing cache
+                  rm -rf .cache/.parcel-cache
+                  yarn build
+
+            - name: Save the build for later runs
+              if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.saved-build.outputs.cache-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: |
+                      .cache
+                      public
+                  key: ${{ steps.photos.outputs.build-key }}
 
             # Serves the build from the previous step, so the tests don't build again
             - name: Run the tests
               run: |
                   yarn serve &
                   curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://localhost:9000/
-                  REUSE_SERVER=1 yarn test
+                  # One per core. Playwright's default is half of them.
+                  REUSE_SERVER=1 yarn test --workers=4
 
             - name: Upload the report
               if: failure()
