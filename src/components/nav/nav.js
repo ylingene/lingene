@@ -151,6 +151,8 @@ const MobileNav = ({ location }) => {
                     <Logo className={icon} alt="logo" />
                 </Link>
                 <button
+                    aria-expanded={isOpen}
+                    aria-label="Menu"
                     className={mobileMenuButton}
                     onClick={() => setIsOpen(!isOpen)}
                 >

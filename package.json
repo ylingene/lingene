@@ -31,6 +31,7 @@
     "use-resize-observer": "^9.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "gh-pages": "^6.1.1",
     "prettier": "^3.2.5"
   },
@@ -44,6 +45,7 @@
     "start": "npm run develop",
     "serve": "gatsby serve",
     "clean": "gatsby clean",
-    "test": "echo \"Write tests! -> https://gatsby.dev/unit-testing\" && exit 1"
+    "test": "yarn test:e2e",
+    "test:e2e": "playwright test"
   }
 }
