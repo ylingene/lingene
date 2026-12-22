@@ -10,6 +10,18 @@ const PUBLIC_DIR = path.join(__dirname, "../public")
 // These pages have no share image today. Remove a page once it has one.
 const PAGES_WITHOUT_IMAGE = ["/404", "/illustrations"]
 
+// WhatsApp only shows thumbnails of roughly 600 KB or less. Lower this limit as
+// photos are re-exported. 1 KB is 1000 bytes here, the same as in Finder.
+const MAX_IMAGE_KB = 700
+
+// The share images on these pages are over the limit today. Remove a page once
+// its image is under the limit.
+const PAGES_WITH_LARGE_IMAGE = [
+    "/photography",
+    "/photography/collections/beginning",
+    "/photography/collections/golden-state",
+]
+
 // Sites that show link previews read the built HTML without running JavaScript
 test.use({ javaScriptEnabled: false })
 
@@ -40,6 +52,7 @@ test.describe("link previews", () => {
 
             const description = await getContent("description")
             expect(description).toBeTruthy()
+            expect(description, "no newlines").not.toMatch(/[\r\n]/)
             expect(await getContent("og:description")).toBe(description)
             expect(await getContent("twitter:description")).toBe(description)
 
@@ -61,6 +74,17 @@ test.describe("link previews", () => {
                 width: Number(await getContent("og:image:width")),
                 height: Number(await getContent("og:image:height")),
             }).toEqual(await getImageSize(file))
+
+            const imageKb = fs.statSync(file).size / 1000
+            const imageInfo = `${path.basename(file)} is ${imageKb} KB`
+            if (PAGES_WITH_LARGE_IMAGE.includes(pagePath)) {
+                expect(
+                    imageKb,
+                    `${imageInfo}: remove ${pagePath} from PAGES_WITH_LARGE_IMAGE`
+                ).toBeGreaterThanOrEqual(MAX_IMAGE_KB)
+            } else {
+                expect(imageKb, imageInfo).toBeLessThan(MAX_IMAGE_KB)
+            }
         })
     })
 })
