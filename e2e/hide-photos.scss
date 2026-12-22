@@ -1,6 +1,9 @@
 /* Used only when taking screenshots, so that changing a photo doesn't change
    them. The photos still take up space. Gatsby wraps every photo in this
-   element; logos and icons don't have it. */
+   element; logos and icons don't have it.
+
+   Playwright uses this file as is, without compiling it. Write plain CSS only:
+   no nesting, variables or double-slash comments. */
 [data-gatsby-image-wrapper] {
     visibility: hidden !important;
 }

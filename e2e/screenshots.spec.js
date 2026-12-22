@@ -18,7 +18,7 @@ import {
 test.skip(process.platform !== "darwin", "Screenshots are compared on macOS")
 
 const SCREENSHOT_OPTIONS = {
-    stylePath: path.join(__dirname, "hide-photos.css"),
+    stylePath: path.join(__dirname, "hide-photos.scss"),
     // Every pixel has to match. The default allows small color differences, so
     // it misses changes like text that's 10% lighter.
     threshold: 0,
