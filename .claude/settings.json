@@ -1,0 +1,12 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "permissions": {
+        "ask": [
+            "Bash(*test:visual:update*)",
+            "Bash(*--update-snapshots*)",
+            "Bash(*playwright test* -u*)",
+            "Bash(yarn test* -u*)",
+            "Edit(/e2e/screenshots/**)"
+        ]
+    }
+}
