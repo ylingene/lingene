@@ -52,6 +52,12 @@ const screens = [
         viewport: DESKTOP,
         photoCount: collection.photos.length,
     },
+    {
+        name: "collection-header-mobile",
+        path: collection.path,
+        viewport: MOBILE,
+        photoCount: collection.photos.length,
+    },
     { name: "not-found-desktop", path: "/404", viewport: DESKTOP },
 ]
 
