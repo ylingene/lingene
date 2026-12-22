@@ -48,10 +48,8 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
     const getMenuButton = (page) => page.getByRole("button", { name: "Menu" })
     const getScrollPosition = (page) => page.evaluate(() => window.scrollY)
 
-    // The closed menu is hidden but still on the page, so it can't be found by
-    // role. It's the element after the bar that holds the menu button.
-    const getMenu = (page) =>
-        getMenuButton(page).locator("xpath=../following-sibling::div")
+    // The closed menu is hidden, so it can't be found by role
+    const getMenu = (page) => page.locator("#mobile-menu")
 
     const expectMenuOpen = async (page) => {
         await expect(getMenuButton(page)).toHaveAttribute(

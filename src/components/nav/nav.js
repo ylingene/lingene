@@ -151,6 +151,7 @@ const MobileNav = ({ location }) => {
                     <Logo className={icon} alt="logo" />
                 </Link>
                 <button
+                    aria-controls="mobile-menu"
                     aria-expanded={isOpen}
                     aria-label="Menu"
                     className={mobileMenuButton}
@@ -164,7 +165,10 @@ const MobileNav = ({ location }) => {
                 </button>
             </div>
             {/* Mobile menu shown with mobileMenuOpen class when isOpen is true and hidden when false */}
-            <div className={cx(mobileMenu, { mobileMenuOpen: isOpen })}>
+            <div
+                id="mobile-menu"
+                className={cx(mobileMenu, { mobileMenuOpen: isOpen })}
+            >
                 <nav className={mobileNavigation}>
                     <MobileNavLink
                         onClick={() => setIsOpen(false)}

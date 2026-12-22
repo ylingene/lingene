@@ -37,7 +37,6 @@ $mobile-nav-height: 60px;
     pointer-events: none;
     position: absolute;
     transition: opacity $transition-time-fast linear, visibility $transition-time-fast linear;
-    // opacity alone leaves the closed menu's links reachable by keyboard and screen readers
     visibility: hidden;
     z-index: 1;
 }
