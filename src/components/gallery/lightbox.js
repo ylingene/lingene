@@ -25,6 +25,8 @@ const PHOTOSWIPE_OPTIONS = {
 
 export const GALLERY_ID = "pswp-gallery"
 
+export const HOVER_WARM_DELAY_MS = 50
+
 /**
  * Gets the necessary data for Photoswipe from the corresponding image
  *
@@ -46,12 +48,37 @@ export const getLightboxData = (alt, image) => {
 }
 
 /**
- * To be called in a React hook for initialization and clean up.
+ * Loads and decodes an image the same way a click would, so it's ready before the
+ * lightbox opens. PhotoSwipe picks the size, so it's always the file it will show.
  *
- * @returns function for lightbox clean up when component unmounts
+ * Browsers discard decoded images while a tab is in the background, which otherwise
+ * causes a delay when opening each image afterwards. Warming an image that's still
+ * decoded is cheap (~2ms), so warmed images aren't tracked.
+ *
+ * @param {PhotoSwipeLightbox} lightbox - initialized lightbox
+ * @param {int} index - index of the image in the displayed gallery
+ */
+export const warmImage = (lightbox, index) => {
+    if (!lightbox || lightbox.pswp) return // not ready, or already open
+
+    // Set on every call, since filtering changes which images are in the gallery
+    lightbox.options.dataSource = {
+        gallery: document.getElementById(GALLERY_ID),
+    }
+    const content = lightbox.lazyLoadData(lightbox.getItemData(index), index)
+    // Failures can be ignored: this is only a head start, and opening the lightbox
+    // requests the image itself whether or not this worked.
+    content.element?.decode().catch(() => {})
+}
+
+/**
+ * Creates and initializes the lightbox. The caller must call destroy() on it when
+ * the component unmounts.
+ *
+ * @returns initialized PhotoSwipeLightbox
  */
 const initializeLightbox = () => {
-    let lightbox = new PhotoSwipeLightbox({
+    const lightbox = new PhotoSwipeLightbox({
         gallery: "#" + GALLERY_ID, // id of the parent container
         children: "a", // child pswp elements within parent container
         ...PHOTOSWIPE_OPTIONS,
@@ -172,10 +199,7 @@ const initializeLightbox = () => {
 
     // managing the lightbox
     lightbox.init()
-    return () => {
-        lightbox.destroy()
-        lightbox = null
-    }
+    return lightbox
 }
 
 export default initializeLightbox
