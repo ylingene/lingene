@@ -68,7 +68,8 @@ export const warmImage = (lightbox, index) => {
         gallery: document.getElementById(GALLERY_ID),
     }
     const content = lightbox.lazyLoadData(lightbox.getItemData(index), index)
-    // Only a head start, so failures can be ignored. A click loads it again.
+    // Failures can be ignored: this is only a head start, and opening the lightbox
+    // requests the image itself whether or not this worked.
     content.element?.decode().catch(() => {})
 }
 

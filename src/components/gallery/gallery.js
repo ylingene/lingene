@@ -173,29 +173,37 @@ const Gallery = ({ fluidImages }) => {
     return (
         <div ref={containerRef} className={galleryContainer} id={GALLERY_ID}>
             {galleryLayout &&
-                fluidImages.map(({ alt, image }, i) => (
-                    // The rule can't see that getLightboxData provides the href
-                    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-                    <a
-                        key={image.id}
-                        rel="noreferrer"
-                        {...getLightboxData(alt, image)}
-                        onPointerEnter={(e) => handlePointerEnter(e, i)}
-                        onPointerLeave={() => clearTimeout(hoverTimer.current)}
-                        onFocus={() => warm(i)}
-                        style={{
-                            height: galleryLayout.boxes[i].height,
-                            width: galleryLayout.boxes[i].width,
-                            marginBottom: GALLERY_CONFIG.boxSpacing,
-                        }}
-                    >
-                        <GatsbyImage
-                            image={getImage(image)}
-                            alt={alt}
-                            loading={getImageLoadBehavior(isDesktop, i)}
-                        />
-                    </a>
-                ))}
+                fluidImages.map(({ alt, image }, i) => {
+                    // Set href explicitly so lint rules can tell the link is interactive
+                    const { href, ...lightboxData } = getLightboxData(
+                        alt,
+                        image
+                    )
+                    return (
+                        <a
+                            key={image.id}
+                            rel="noreferrer"
+                            href={href}
+                            {...lightboxData}
+                            onPointerEnter={(e) => handlePointerEnter(e, i)}
+                            onPointerLeave={() =>
+                                clearTimeout(hoverTimer.current)
+                            }
+                            onFocus={() => warm(i)}
+                            style={{
+                                height: galleryLayout.boxes[i].height,
+                                width: galleryLayout.boxes[i].width,
+                                marginBottom: GALLERY_CONFIG.boxSpacing,
+                            }}
+                        >
+                            <GatsbyImage
+                                image={getImage(image)}
+                                alt={alt}
+                                loading={getImageLoadBehavior(isDesktop, i)}
+                            />
+                        </a>
+                    )
+                })}
             {galleryLayout &&
                 galleryLayout.widowCount > 0 &&
                 galleryLayout.widowCount < fluidImages.length && (
