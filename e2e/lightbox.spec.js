@@ -1,38 +1,12 @@
 import { test, expect } from "@playwright/test"
-import { getPhotos, openGallery, photographyPhotos } from "./helpers"
-
-const getLightbox = (page) => page.getByRole("dialog")
-
-/**
- * Collects errors from the moment it's called. Call it right before opening the
- * lightbox: errors from loading the page aren't covered here.
- */
-const collectErrors = (page) => {
-    const errors = []
-    page.on("pageerror", (error) => errors.push(error.message))
-    page.on("console", (message) => {
-        if (message.type() === "error") {
-            errors.push(message.text())
-        }
-    })
-    return errors
-}
-
-// The slides on either side are hidden from screen readers, so the only image
-// with a role is the one being shown
-const expectPhotoShown = async (page, { alt, fileName }) => {
-    const photo = getLightbox(page).getByRole("img")
-    await expect(photo).toHaveAccessibleName(alt)
-    await expect
-        .poll(() =>
-            photo.evaluate((img) =>
-                img.naturalWidth ? img.currentSrc.split("/").pop() : "loading"
-            )
-        )
-        .toBe(fileName)
-    // Allows for a fraction of a pixel of rounding
-    await expect(photo).toBeInViewport({ ratio: 0.99 })
-}
+import {
+    collectErrors,
+    expectPhotoShown,
+    getLightbox,
+    getPhotos,
+    openGallery,
+    photographyPhotos,
+} from "./helpers"
 
 test.describe("lightbox", { tag: ["@webkit", "@firefox"] }, () => {
     test.beforeEach(({ page }) =>
