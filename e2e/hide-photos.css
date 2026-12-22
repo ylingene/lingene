@@ -1,0 +1,6 @@
+/* Used only when taking screenshots, so that changing a photo doesn't change
+   them. The photos still take up space. Gatsby wraps every photo in this
+   element; logos and icons don't have it. */
+[data-gatsby-image-wrapper] {
+    visibility: hidden !important;
+}
