@@ -1,0 +1,112 @@
+name: Tests
+
+on:
+    pull_request:
+    push:
+        branches: [master]
+
+permissions:
+    contents: read
+
+# Also fails a step when a command inside a pipe fails
+defaults:
+    run:
+        shell: bash
+
+# A newer push to a pull request cancels its older run. Runs on master always
+# finish, because they save the photos for later runs.
+concurrency:
+    group: tests-${{ github.event.pull_request.number || github.run_id }}
+    cancel-in-progress: true
+
+jobs:
+    test:
+        # Playwright only supports specific Ubuntu versions, so don't use "latest"
+        runs-on: ubuntu-24.04
+        # Runs take about 6 minutes
+        timeout-minutes: 20
+        env:
+            GATSBY_TELEMETRY_DISABLED: 1
+        steps:
+            - name: Check out the code, without photos
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  lfs: false
+                  persist-credentials: false
+
+            # Steps that can fail quickly come before the photos, because
+            # downloading those uses a monthly allowance
+            - name: Install Node
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: yarn
+
+            - name: Install packages
+              run: yarn install --frozen-lockfile
+
+            - name: Install browsers
+              run: yarn playwright install --with-deps
+
+            - name: Check that the tests load
+              run: yarn playwright test --list
+
+            # Changes whenever a photo is added, replaced or removed
+            - name: Identify the photos
+              id: photos
+              run: |
+                  hash=$(git lfs ls-files --long | cut -d ' ' -f 1 | sort | sha256sum | cut -d ' ' -f 1)
+                  echo "key=photos-$hash" >> "$GITHUB_OUTPUT"
+
+            - name: Restore saved photos
+              id: saved-photos
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .git/lfs
+                  key: ${{ steps.photos.outputs.key }}
+                  # Without an exact match, start from the most recent save
+                  restore-keys: photos-
+
+            - name: Download missing photos
+              run: |
+                  echo "Photos already saved: $(find .git/lfs/objects -type f | wc -l)"
+                  git lfs pull
+                  # Drop photos the site no longer uses, so the save doesn't grow
+                  git lfs prune
+                  du -sh .git/lfs
+
+            - name: Check that the photos are real files
+              run: |
+                  # Photos that weren't downloaded are listed with "-" instead of "*"
+                  if missing=$(git lfs ls-files | grep ' - '); then
+                      echo "::error::Some photos weren't downloaded. The monthly download allowance may be used up."
+                      echo "$missing"
+                      exit 1
+                  fi
+
+            - name: Save the photos for later runs
+              if: github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.saved-photos.outputs.cache-hit != 'true'
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .git/lfs
+                  key: ${{ steps.photos.outputs.key }}
+
+            - name: Build the site
+              run: yarn build
+
+            # Serves the build from the previous step, so the tests don't build again
+            - name: Run the tests
+              run: |
+                  yarn serve &
+                  curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 1 --retry-connrefused http://localhost:9000/
+                  REUSE_SERVER=1 yarn test
+
+            - name: Upload the report
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-report
+                  path: playwright-report/
+                  retention-days: 7
+                  # There's no report if an earlier step failed
+                  if-no-files-found: ignore
