@@ -48,8 +48,10 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
     const getMenuButton = (page) => page.getByRole("button", { name: "Menu" })
     const getScrollPosition = (page) => page.evaluate(() => window.scrollY)
 
-    // The closed menu is see-through rather than removed from the page
-    const getMenu = (page) => page.getByRole("navigation").locator("..")
+    // The closed menu is hidden but still on the page, so it can't be found by
+    // role. It's the element after the bar that holds the menu button.
+    const getMenu = (page) =>
+        getMenuButton(page).locator("xpath=../following-sibling::div")
 
     const expectMenuOpen = async (page) => {
         await expect(getMenuButton(page)).toHaveAttribute(
@@ -57,6 +59,7 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
             "true"
         )
         await expect(getMenu(page)).toHaveCSS("opacity", "1")
+        await expect(getMenu(page)).toHaveCSS("visibility", "visible")
         await expect(page.locator("body")).toHaveCSS("overflow-y", "hidden")
     }
     const expectMenuClosed = async (page) => {
@@ -65,6 +68,7 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
             "false"
         )
         await expect(getMenu(page)).toHaveCSS("opacity", "0")
+        await expect(getMenu(page)).toHaveCSS("visibility", "hidden")
         await expect(page.locator("body")).toHaveCSS("overflow-y", "visible")
     }
 
@@ -100,6 +104,45 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
             await expect(page).toHaveURL(url)
             await expectMenuClosed(page)
         }
+    })
+
+    test("links can be reached by keyboard only while open", async ({
+        browserName,
+        page,
+    }) => {
+        // Safari's default is for Tab to skip links and Option+Tab to include them
+        const tabKey = browserName === "webkit" ? "Alt+Tab" : "Tab"
+        const expectTabSkipsMenu = async () => {
+            await getMenuButton(page).focus()
+            await page.keyboard.press(tabKey)
+            await expect(page.locator("main a").first()).toBeFocused()
+        }
+        const toggleMenu = async () => {
+            await getMenuButton(page).focus()
+            await page.keyboard.press("Enter")
+        }
+
+        await page.goto("/")
+        await expectMenuClosed(page)
+        await expectTabSkipsMenu()
+
+        await toggleMenu()
+        await expectMenuOpen(page)
+        for (const href of [
+            "/",
+            "/photography",
+            "/photography/collections",
+            "https://www.instagram.com/lingene/",
+        ]) {
+            await page.keyboard.press(tabKey)
+            await expect(
+                getMenu(page).locator(`a[href="${href}"]`)
+            ).toBeFocused()
+        }
+
+        await toggleMenu()
+        await expectMenuClosed(page)
+        await expectTabSkipsMenu()
     })
 })
 
