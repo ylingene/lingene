@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 import {
+    DESKTOP,
+    MOBILE,
     blockPhotoDownloads,
     breakpoints,
     collections,
@@ -8,9 +10,6 @@ import {
     openGallery,
     photographyPhotos,
 } from "./helpers"
-
-const MOBILE = { width: 390, height: 844 }
-const DESKTOP = { width: 1440, height: 900 }
 
 const openPhotography = (page) =>
     openGallery(page, "/photography", photographyPhotos.length)

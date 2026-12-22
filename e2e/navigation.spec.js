@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import {
+    MOBILE,
     blockPhotoDownloads,
     collections,
     getPhotos,
@@ -42,7 +43,7 @@ test("header links lead to their pages", async ({ page }) => {
 })
 
 test.describe("mobile menu", { tag: "@webkit" }, () => {
-    test.use({ viewport: { width: 390, height: 844 } })
+    test.use({ viewport: MOBILE })
 
     const getMenuButton = (page) => page.getByRole("button", { name: "Menu" })
     const getScrollPosition = (page) => page.evaluate(() => window.scrollY)

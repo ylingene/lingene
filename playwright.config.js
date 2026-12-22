@@ -22,6 +22,7 @@ const getFirefoxLaunchOptions = () => {
 
 export default defineConfig({
     testDir: "./e2e",
+    snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: 0,

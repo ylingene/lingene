@@ -65,6 +65,9 @@ export const pagePaths = fs
  * Page helpers
  */
 
+export const DESKTOP = { width: 1440, height: 900 }
+export const MOBILE = { width: 390, height: 844 }
+
 // Each photo in the gallery is a link that opens the lightbox
 export const getPhotos = (page) => page.locator("#pswp-gallery > a")
 

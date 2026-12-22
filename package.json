@@ -46,6 +46,7 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "test": "yarn test:e2e",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:visual:update": "REUSE_SERVER= playwright test screenshots.spec.js --update-snapshots"
   }
 }
