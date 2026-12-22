@@ -165,7 +165,8 @@ const Gallery = ({ fluidImages }) => {
 
     const warm = (i) => warmImage(lightboxRef.current, i)
     const handlePointerEnter = (e, i) => {
-        // Touch warms immediately, a delay would use up the head start
+        // Touch warms the image immediately while mouse pointers have a short delay to
+        // skip warming on thumbnails that the pointer quickly passes over.
         if (e.pointerType !== "mouse") return warm(i)
         hoverTimer.current = setTimeout(() => warm(i), HOVER_WARM_DELAY_MS)
     }
@@ -174,7 +175,6 @@ const Gallery = ({ fluidImages }) => {
         <div ref={containerRef} className={galleryContainer} id={GALLERY_ID}>
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => {
-                    // Set href explicitly so lint rules can tell the link is interactive
                     const { href, ...lightboxData } = getLightboxData(
                         alt,
                         image

@@ -25,8 +25,6 @@ const PHOTOSWIPE_OPTIONS = {
 
 export const GALLERY_ID = "pswp-gallery"
 
-// How long the mouse must rest on a thumbnail before its image is warmed. Skips
-// thumbnails the pointer only passes over.
 export const HOVER_WARM_DELAY_MS = 50
 
 /**
