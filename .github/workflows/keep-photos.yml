@@ -1,0 +1,69 @@
+name: Keep photos
+
+# GitHub deletes saved photos that go unused for 7 days. Without them, every pull
+# request run would need to download all the photos, which uses up the monthly
+# allowance. This keeps them in use, and saves them again if they're gone.
+on:
+    schedule:
+        # Mondays and Thursdays
+        - cron: "17 15 * * 1,4"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+# Also fails a step when a command inside a pipe fails
+defaults:
+    run:
+        shell: bash
+
+# A second run waits, then finds the photos that the first one saved
+concurrency:
+    group: keep-photos
+
+jobs:
+    keep-photos:
+        # Photos saved from another branch can't be used by pull requests
+        if: github.ref == 'refs/heads/master'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            # Only looking them up is enough to keep them for another 7 days
+            - name: Look for saved photos
+              id: saved-photos
+              uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  # Must match the path in test.yml, or nothing is found
+                  path: .git/lfs
+                  # Never an exact match. Any saved photos will do.
+                  key: photos-any
+                  restore-keys: photos-
+                  lookup-only: true
+
+            - name: Check out the code, without photos
+              if: steps.saved-photos.outputs.cache-matched-key == ''
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  lfs: false
+                  persist-credentials: false
+
+            - name: Download the photos
+              id: photos
+              if: steps.saved-photos.outputs.cache-matched-key == ''
+              run: |
+                  git lfs pull
+                  # Photos that weren't downloaded are listed with "-" instead of "*"
+                  if missing=$(git lfs ls-files | grep ' - '); then
+                      echo "::error::Some photos weren't downloaded. The monthly download allowance may be used up."
+                      echo "$missing"
+                      exit 1
+                  fi
+                  echo "key=$(scripts/photos-key.sh)" >> "$GITHUB_OUTPUT"
+                  du -sh .git/lfs
+
+            - name: Save the photos
+              if: steps.saved-photos.outputs.cache-matched-key == ''
+              uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              with:
+                  path: .git/lfs
+                  key: ${{ steps.photos.outputs.key }}
