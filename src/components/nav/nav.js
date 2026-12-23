@@ -1,5 +1,5 @@
 import classNames from "classnames/bind"
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect } from "react"
 import { Link } from "gatsby"
 import PropTypes from "prop-types"
 
@@ -10,7 +10,6 @@ import Cross from "../../../content/assets/cross.svg"
 import Hamburger from "../../../content/assets/hamburger.svg"
 import Logo from "../../../content/assets/logo.svg"
 import { HOME_PATH, COLLECTIONS_PATH, PHOTOGRAPHY_PATH } from "../../utils/defs"
-import { MENU_BUTTON_ID, wasTappedEarly } from "../../utils/early-menu-tap"
 
 import {
     active,
@@ -150,13 +149,10 @@ const MainNav = () => (
 
 const MobileNav = ({ location }) => {
     const [isOpen, setIsOpen] = useState(false)
-    const menuButtonRef = useRef(null)
+    // The button is on the page before React has loaded, but can't open the menu until then
+    const [isReady, setIsReady] = useState(false)
 
-    useEffect(() => {
-        if (wasTappedEarly(menuButtonRef.current)) {
-            setIsOpen(true)
-        }
-    }, [])
+    useEffect(() => setIsReady(true), [])
 
     useEffect(() => {
         // prevent scrolling when mobile nav is open
@@ -178,9 +174,8 @@ const MobileNav = ({ location }) => {
                     aria-expanded={isOpen}
                     aria-label="Menu"
                     className={mobileMenuButton}
-                    id={MENU_BUTTON_ID}
+                    disabled={!isReady}
                     onClick={() => setIsOpen(!isOpen)}
-                    ref={menuButtonRef}
                 >
                     {!isOpen ? (
                         <Hamburger className={icon} alt="menu" />
