@@ -6,11 +6,10 @@
  */
 
 import React from "react"
-import Helmet from "react-helmet"
 import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-const Seo = ({ description, keywords, lang, meta, metaImage, title }) => {
+const Seo = ({ description, keywords = [], metaImage, title }) => {
     const { site } = useStaticQuery(graphql`
         query {
             site {
@@ -33,107 +32,60 @@ const Seo = ({ description, keywords, lang, meta, metaImage, title }) => {
         .replace(/\s+/g, " ")
         .trim()
     const metaKeywords = site.siteMetadata.keywords.concat(keywords)
-    const metaTitle = title || site.siteMetadata.title
-    const image =
-        metaImage && metaImage.src
-            ? `${site.siteMetadata.siteUrl}${metaImage.src}`
-            : null
+    const siteTitle = site.siteMetadata.title
+    const metaTitle = title || siteTitle
 
     /**
-     * `titleTemplate` is the text that's shown in the browser tab, with `title`
-     * being inserted in the %s. If empty, it displays the `defaultTitle`
+     * The text that's shown in the browser tab
      * Example 1: title is Photography -> "Photography | Lingene Yang"
      * Example 2: title is undefined -> "Lingene Yang"
      */
-    return (
-        <Helmet
-            htmlAttributes={{
-                lang,
-            }}
-            defaultTitle={site.siteMetadata.title}
-            title={title}
-            titleTemplate={`%s | ${site.siteMetadata.title}`}
-            meta={[
-                {
-                    name: `description`,
-                    content: metaDescription,
-                },
-                {
-                    name: "keywords",
-                    content: metaKeywords.join(","),
-                },
-                {
-                    // open graph metadata for social media cards
-                    property: `og:title`,
-                    content: metaTitle,
-                },
-                {
-                    property: `og:description`,
-                    content: metaDescription,
-                },
-                {
-                    property: `og:type`,
-                    content: `website`,
-                },
-                {
-                    // twitter specific metadata for cards
-                    name: `twitter:creator`,
-                    content: site.siteMetadata.author.name,
-                },
-                {
-                    name: `twitter:title`,
-                    content: metaTitle,
-                },
-                {
-                    name: `twitter:description`,
-                    content: metaDescription,
-                },
-            ]
-                .concat(
-                    metaImage
-                        ? [
-                              {
-                                  property: "og:image",
-                                  content: image,
-                              },
-                              {
-                                  property: "og:image:width",
-                                  content: metaImage.width,
-                              },
-                              {
-                                  property: "og:image:height",
-                                  content: metaImage.height,
-                              },
-                              {
-                                  name: "twitter:card",
-                                  content: "summary_large_image",
-                              },
-                          ]
-                        : [
-                              {
-                                  name: "twitter:card",
-                                  content: "summary",
-                              },
-                          ]
-                )
-                .concat(meta)}
-        />
-    )
-}
+    const tabTitle = title ? `${title} | ${siteTitle}` : siteTitle
 
-Seo.defaultProps = {
-    description: ``,
-    keywords: [],
-    lang: `en`,
-    meta: [],
-    title: undefined,
+    return (
+        <>
+            <html lang="en" />
+            <title>{tabTitle}</title>
+            <meta name="description" content={metaDescription} />
+            <meta name="keywords" content={metaKeywords.join(",")} />
+
+            {/* open graph metadata for social media cards */}
+            <meta property="og:title" content={metaTitle} />
+            <meta property="og:description" content={metaDescription} />
+            <meta property="og:type" content="website" />
+
+            {/* twitter specific metadata for cards */}
+            <meta
+                name="twitter:creator"
+                content={site.siteMetadata.author.name}
+            />
+            <meta name="twitter:title" content={metaTitle} />
+            <meta name="twitter:description" content={metaDescription} />
+            <meta
+                name="twitter:card"
+                content={metaImage ? "summary_large_image" : "summary"}
+            />
+
+            {metaImage && (
+                <>
+                    <meta
+                        property="og:image"
+                        content={`${site.siteMetadata.siteUrl}${metaImage.src}`}
+                    />
+                    <meta property="og:image:width" content={metaImage.width} />
+                    <meta
+                        property="og:image:height"
+                        content={metaImage.height}
+                    />
+                </>
+            )}
+        </>
+    )
 }
 
 Seo.propTypes = {
     description: PropTypes.string,
     keywords: PropTypes.arrayOf(PropTypes.string),
-    lang: PropTypes.string,
-    meta: PropTypes.arrayOf(PropTypes.object),
     metaImage: PropTypes.shape({
         src: PropTypes.string,
         height: PropTypes.number,

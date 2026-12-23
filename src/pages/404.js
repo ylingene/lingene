@@ -9,7 +9,6 @@ import { HOME_PATH } from "../utils/defs"
 const NotFoundPage = () => {
     return (
         <Container>
-            <Seo />
             <div
                 style={{
                     display: "flex",
@@ -36,3 +35,5 @@ const NotFoundPage = () => {
 }
 
 export default NotFoundPage
+
+export const Head = () => <Seo />

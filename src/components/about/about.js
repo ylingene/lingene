@@ -5,7 +5,6 @@ import PropTypes from "prop-types"
 
 import Container from "../container/container"
 import { BlueDot, RedDot } from "../dots/dots"
-import Seo from "../seo"
 import SocialLinks from "../social/social"
 import { COLLECTIONS_PATH, PHOTOGRAPHY_PATH } from "../../utils/defs"
 
@@ -89,7 +88,6 @@ const About = () => {
             profilePicture: file(absolutePath: { regex: "/lingene.jpg/" }) {
                 childImageSharp {
                     gatsbyImageData(width: 300)
-                    ...MetaImageFragment
                 }
             }
             site {
@@ -103,12 +101,9 @@ const About = () => {
     `)
 
     const image = data.profilePicture.childImageSharp.gatsbyImageData
-    const metaImage = data.profilePicture.childImageSharp.original
     const { author } = data.site.siteMetadata
-    const keywords = [`software`, `engineer`, `Affirm`, `artist`]
     return (
         <Container className={wrapper}>
-            <Seo keywords={keywords} metaImage={metaImage} />
             <div className={pictureWrapper}>
                 <Picture author={author} image={image} />
             </div>
