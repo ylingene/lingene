@@ -48,12 +48,11 @@ export const getLightboxData = (alt, image) => {
 }
 
 /**
- * Loads and decodes an image the same way a click would, so it's ready before the
- * lightbox opens. PhotoSwipe picks the size, so it's always the file it will show.
+ * Loads an image the same way a click would, so it's ready before the lightbox
+ * opens. PhotoSwipe picks the size, so it's always the file it will show.
  *
- * Browsers discard decoded images while a tab is in the background, which otherwise
- * causes a delay when opening each image afterwards. Warming an image that's still
- * decoded is cheap (~2ms), so warmed images aren't tracked.
+ * Don't call decode() here. The thumbnail often shows the same file, and Safari can
+ * draw it blank while the file is being decoded.
  *
  * @param {PhotoSwipeLightbox} lightbox - initialized lightbox
  * @param {int} index - index of the image in the displayed gallery
@@ -65,10 +64,7 @@ export const warmImage = (lightbox, index) => {
     lightbox.options.dataSource = {
         gallery: document.getElementById(GALLERY_ID),
     }
-    const content = lightbox.lazyLoadData(lightbox.getItemData(index), index)
-    // Failures can be ignored: this is only a head start, and opening the lightbox
-    // requests the image itself whether or not this worked.
-    content.element?.decode().catch(() => {})
+    lightbox.lazyLoadData(lightbox.getItemData(index), index)
 }
 
 /**
@@ -131,6 +127,8 @@ const initializeLightbox = () => {
         // sourceWebp.type = "image/webp"
 
         content.element = document.createElement("img")
+        // Decode while drawing, so the slide isn't blank until decoding finishes
+        content.element.decoding = "sync"
         content.element.src = content.data.src
         content.element.srcset = content.data.srcset
         content.element.setAttribute("alt", content.data.alt)
@@ -156,6 +154,16 @@ const initializeLightbox = () => {
             content.element.onerror = () => {
                 content.onError()
             }
+        }
+    })
+
+    // In Safari, PhotoSwipe waits for decode() before adding the opened image, which
+    // leaves the slide blank. If the image has loaded, add it right away instead.
+    lightbox.on("contentAppend", (e) => {
+        const { content } = e
+        if (content.slide?.isActive && content.state === "loaded") {
+            e.preventDefault()
+            content.appendImage()
         }
     })
 
