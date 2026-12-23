@@ -11753,9 +11753,9 @@ tapable@^2.3.3:
   integrity sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==
 
 tar-fs@^2.0.0:
-  version "2.1.1"
-  resolved "https://registry.yarnpkg.com/tar-fs/-/tar-fs-2.1.1.tgz#489a15ab85f1f0befabb370b7de4f9eb5cbe8784"
-  integrity sha512-V0r2Y9scmbDRLCNex/+hYzvp/zyYjvFbHPNgVTKfQvVrb6guiE/fxP+XblDNR011utopbkex2nM4dHNV6GDsng==
+  version "2.1.6"
+  resolved "https://registry.yarnpkg.com/tar-fs/-/tar-fs-2.1.6.tgz#94f5269b2b924780892b2545d5aa459c849f9136"
+  integrity sha512-vsdruOmnweDIXJXWpfc5aszWMVOj6qFI+dXxNuprh6Kt+WrGJh1MQL/2xYUEzI3EX86o9b2Rop8ziIF5Ol/UoQ==
   dependencies:
     chownr "^1.1.1"
     mkdirp-classic "^0.5.2"
@@ -11763,9 +11763,9 @@ tar-fs@^2.0.0:
     tar-stream "^2.1.4"
 
 tar-fs@^3.0.4:
-  version "3.1.4"
-  resolved "https://registry.yarnpkg.com/tar-fs/-/tar-fs-3.1.4.tgz#87ad2bd08fd2a859c366bc622a601deeafe85706"
-  integrity sha512-S0lrlrJkynj6otwBGsd+1YHWvbgac42+LeHavSzgokehNdiRg1D4eGFDi1cceiG1fQlSTnnss+agdRQl5Bb1DA==
+  version "3.1.5"
+  resolved "https://registry.yarnpkg.com/tar-fs/-/tar-fs-3.1.5.tgz#486a151e20847503d1d4ea8e4139f4e9b18afe26"
+  integrity sha512-EoQlWbm5TU2glM7XgYARTBHKSdT7uDhvTgFxA/W5zMwUWntlCmQ8PiciH0zfwKrdw/jhWbnxf8HliJPNBtR3wg==
   dependencies:
     pump "^3.0.0"
     tar-stream "^3.3.0"
