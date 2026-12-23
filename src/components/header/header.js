@@ -26,7 +26,7 @@ const getBorderClasses = (accentColor) =>
         borderRed: accentColor === ACCENT_RED,
     })
 
-const Header = ({ accentColor, title, sectionTitle, description }) => (
+const Header = ({ accentColor, title, sectionTitle, description = `` }) => (
     <header className={headerStyle}>
         <div className={titleStyle}>
             <div className={getBorderClasses(accentColor)}></div>
@@ -38,10 +38,6 @@ const Header = ({ accentColor, title, sectionTitle, description }) => (
         {!!description && <div className={descriptionStyle}>{description}</div>}
     </header>
 )
-
-Header.defaultProps = {
-    description: ``,
-}
 
 Header.propTypes = {
     accentColor: PropTypes.oneOf([ACCENT_BLUE, ACCENT_GREEN, ACCENT_RED])

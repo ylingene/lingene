@@ -4,13 +4,9 @@ import PropTypes from "prop-types"
 
 import { container } from "./style.scss"
 
-const Container = ({ children, className }) => (
+const Container = ({ children, className = `` }) => (
     <div className={classNames(container, className)}>{children}</div>
 )
-
-Container.defaultProps = {
-    className: ``,
-}
 
 Container.propTypes = {
     children: PropTypes.node.isRequired,

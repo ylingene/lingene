@@ -65,3 +65,43 @@ exports.onCreateNode = ({ node, actions, getNode }) => {
         })
     }
 }
+
+/**
+ * Lets the icons in content/assets be imported as React components
+ */
+exports.onCreateWebpackConfig = ({ actions, getConfig, rules, stage }) => {
+    const icons = {
+        test: /\.svg$/,
+        include: path.resolve(`./content/assets`),
+    }
+
+    // Gatsby would otherwise also load the icons as image files
+    const config = getConfig()
+    const { test } = rules.images()
+    const imageRule = config.module.rules.find(
+        (rule) => String(rule.test) === String(test)
+    )
+    imageRule.exclude = { and: [icons.test, icons.include] }
+
+    config.module.rules.push({
+        ...icons,
+        loader: require.resolve(`@svgr/webpack`),
+        // Keep each icon as it's drawn. SVGO would remove its viewBox and title.
+        options: { svgo: false },
+    })
+
+    // gatsby-plugin-image only needs React's non-streaming server renderer, so
+    // leave out the streaming one. This has to come before Gatsby's own
+    // react-dom alias, because webpack uses the first match.
+    if (stage === `build-javascript`) {
+        config.resolve.alias = {
+            "react-dom/server$": path.join(
+                path.dirname(require.resolve(`react-dom/package.json`)),
+                `cjs/react-dom-server-legacy.browser.production.js`
+            ),
+            ...config.resolve.alias,
+        }
+    }
+
+    actions.replaceWebpackConfig(config)
+}

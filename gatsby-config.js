@@ -96,13 +96,5 @@ module.exports = {
                 sassRuleModulesTest: /style\.s(a|c)ss$/,
             },
         },
-        {
-            resolve: "gatsby-plugin-react-svg",
-            options: {
-                rule: {
-                    include: /assets/,
-                },
-            },
-        },
     ],
 }
