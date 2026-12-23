@@ -2,7 +2,7 @@ import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
 import React, { useEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
-import useResizeObserver from "use-resize-observer"
+import { useResizeObserver } from "use-resize-observer"
 import initializeLightbox, {
     GALLERY_ID,
     HOVER_WARM_DELAY_MS,
