@@ -17,21 +17,12 @@ import {
 
 const CollectionTemplate = ({ data, pageContext }) => {
     const post = data.markdownRemark
-    const { date, description, hero, location, photos, title } =
-        post.frontmatter
+    const { date, location, photos, title } = post.frontmatter
     const images = photos ? photos.childrenYaml : []
-    const metaImage = hero.childImageSharp.original
-    const keywords = [title, location, `photography`, `collection`]
     const { previous, next } = pageContext
 
     return (
         <Container>
-            <Seo
-                title={title}
-                description={description || post.excerpt}
-                keywords={keywords}
-                metaImage={metaImage}
-            />
             <header className={headerStyle}>
                 <h3>{location}</h3>
                 <h1>{title}</h1>
@@ -75,21 +66,10 @@ CollectionTemplate.propTypes = {
     data: PropTypes.shape({
         markdownRemark: PropTypes.shape({
             id: PropTypes.string,
-            excerpt: PropTypes.string,
             html: PropTypes.string,
             frontmatter: PropTypes.shape({
                 title: PropTypes.string,
                 date: PropTypes.string,
-                description: PropTypes.string,
-                hero: PropTypes.shape({
-                    childImageSharp: PropTypes.shape({
-                        original: PropTypes.shape({
-                            src: PropTypes.string,
-                            height: PropTypes.number,
-                            width: PropTypes.number,
-                        }),
-                    }),
-                }),
                 location: PropTypes.string,
                 photos: PropTypes.shape({
                     childrenYaml: PropTypes.array,
@@ -101,6 +81,40 @@ CollectionTemplate.propTypes = {
 }
 
 export default CollectionTemplate
+
+const CollectionTemplateHead = ({ data }) => {
+    const { excerpt, frontmatter } = data.markdownRemark
+    const { description, hero, location, title } = frontmatter
+
+    return (
+        <Seo
+            title={title}
+            description={description || excerpt}
+            keywords={[title, location, `photography`, `collection`]}
+            metaImage={hero.childImageSharp.original}
+        />
+    )
+}
+
+CollectionTemplateHead.propTypes = {
+    data: PropTypes.shape({
+        markdownRemark: PropTypes.shape({
+            excerpt: PropTypes.string,
+            frontmatter: PropTypes.shape({
+                title: PropTypes.string,
+                description: PropTypes.string,
+                hero: PropTypes.shape({
+                    childImageSharp: PropTypes.shape({
+                        original: PropTypes.object,
+                    }),
+                }),
+                location: PropTypes.string,
+            }),
+        }),
+    }).isRequired,
+}
+
+export const Head = CollectionTemplateHead
 
 export const pageQuery = graphql`
     query CollectionBySlug($slug: String!) {

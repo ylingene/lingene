@@ -89,7 +89,6 @@ module.exports = {
                 icon: `content/assets/favicon.png`,
             },
         },
-        `gatsby-plugin-react-helmet`,
         {
             resolve: `gatsby-plugin-sass`,
             options: {

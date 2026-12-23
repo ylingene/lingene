@@ -4,6 +4,7 @@ import {
     blockPhotoDownloads,
     collections,
     getPhotos,
+    nostalgia,
     openGallery,
     photographyPhotos,
 } from "./helpers"
@@ -163,6 +164,60 @@ test("previous and next links go through every collection", async ({
         await getLink(page, `${collections[i].title} →`).click()
         await expectCollectionTitle(page, collections[i])
     }
+})
+
+test("page title, description and share tags change with the page", async ({
+    page,
+}) => {
+    // Compares all tags with the page's built HTML (checked in
+    // share-tags.spec.js), so tags that weren't removed from the previous page
+    // also fail the test
+    const expectTagsOf = async (title) => {
+        await expect(page).toHaveTitle(title)
+        await expect(page.locator("html")).toHaveAttribute("lang", "en")
+
+        const { current, built } = await page.evaluate(async () => {
+            const getTags = (doc) =>
+                [...doc.head.querySelectorAll("title, meta[content]")]
+                    .map((tag) => {
+                        const name =
+                            tag.getAttribute("name") ||
+                            tag.getAttribute("property") ||
+                            tag.localName
+                        return `${name}: ${tag.content || tag.textContent}`
+                    })
+                    .sort()
+            const response = await fetch(window.location.href)
+            const html = await response.text()
+            return {
+                current: getTags(document),
+                built: getTags(
+                    new DOMParser().parseFromString(html, "text/html")
+                ),
+            }
+        })
+        expect(current).toEqual(built)
+    }
+
+    await page.goto("/")
+    await expectTagsOf("Lingene Yang")
+    // Checks that links don't fully reload the page, so the tags must update
+    // themselves
+    await page.evaluate(() => (window.isSameLoad = true))
+
+    await getLink(page, "Photography").click()
+    await expectTagsOf("Photography Gallery | Lingene Yang")
+
+    await getLink(page, "Photography").hover()
+    await getLink(page, "Collections").click()
+    await expectTagsOf("Photography Collections | Lingene Yang")
+
+    await page.getByRole("heading", { name: nostalgia.title }).click()
+    await expectTagsOf("Nostalgia | Lingene Yang")
+
+    await getLink(page, "About").click()
+    await expectTagsOf("Lingene Yang")
+    expect(await page.evaluate(() => window.isSameLoad)).toBe(true)
 })
 
 test("filters show the matching photos", async ({ page }) => {
