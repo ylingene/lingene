@@ -1,24 +1,24 @@
-@import "../../styles/colors";
-@import "../../styles/variables";
+@use "../../styles/colors";
+@use "../../styles/variables";
 
 $picture-offset: 30px;
 
 .aboutMe {
-    margin-bottom: $space-med;
+    margin-bottom: variables.$space-med;
 }
 
 .aboutSection {
     max-width: 500px;
 
-    @media screen and (min-width: $screen-desktop) {
-        padding-right: $space-large;
+    @media screen and (min-width: variables.$screen-desktop) {
+        padding-right: variables.$space-large;
     }
 }
 
 .aboutWrapper {
     display: flex;
 
-    @media screen and (max-width: $screen-mobile-large) {
+    @media screen and (max-width: variables.$screen-mobile-large) {
         justify-content: center;
     }
 }
@@ -26,15 +26,15 @@ $picture-offset: 30px;
 .dot {
     opacity: 0;
     margin-left: 10px;
-    transition: opacity $transition-time linear;
+    transition: opacity variables.$transition-time linear;
 }
 
 .header {
-    margin-bottom: $space;
+    margin-bottom: variables.$space;
 }
 
 .headerLine {
-    background-color: $blue;
+    background-color: colors.$blue;
     height: 4px;
     width: 200px;
 }
@@ -62,7 +62,7 @@ $picture-offset: 30px;
     flex-direction: column;
 
     & > * {
-        margin-bottom: $space-small;
+        margin-bottom: variables.$space-small;
 
         &:last-child {
             margin-bottom: 0;
@@ -71,12 +71,12 @@ $picture-offset: 30px;
 }
 
 .square {
-    background-color: $dark-blue;
+    background-color: colors.$dark-blue;
     height: 300px;
     margin: 0 $picture-offset $picture-offset 0;
     width: 300px;
 
-    @media screen and (max-width: $screen-mobile-small) {
+    @media screen and (max-width: variables.$screen-mobile-small) {
         background-color: transparent;
         height: auto;
         margin: 0;
@@ -88,7 +88,7 @@ $picture-offset: 30px;
     display: flex;
     justify-content: center;
 
-    @media screen and (min-width: $screen-desktop) {
+    @media screen and (min-width: variables.$screen-desktop) {
         justify-content: flex-end;
     }
 }
@@ -97,7 +97,7 @@ $picture-offset: 30px;
     left: $picture-offset;
     top: $picture-offset;
 
-    @media screen and (max-width: $screen-mobile-small) {
+    @media screen and (max-width: variables.$screen-mobile-small) {
         left: 0;
         top: 0;
     }
@@ -105,19 +105,19 @@ $picture-offset: 30px;
 
 .wrapper {
     display: grid;
-    column-gap: $space-xx-large;
+    column-gap: variables.$space-xx-large;
     grid-template-columns: 1fr 1fr;
-    margin-top: $space-xx-large;
-    margin-bottom: $space-med;
+    margin-top: variables.$space-xx-large;
+    margin-bottom: variables.$space-med;
 
-    @media screen and (max-width: $screen-mobile-large) {
+    @media screen and (max-width: variables.$screen-mobile-large) {
         grid-template-columns: 1fr;
-        margin-top: $space-med;
-        row-gap: $space-med;
+        margin-top: variables.$space-med;
+        row-gap: variables.$space-med;
     }
 
-    @media screen and (max-width: $screen-mobile-small) {
+    @media screen and (max-width: variables.$screen-mobile-small) {
         margin-top: 0;
-        margin-bottom: $space;
+        margin-bottom: variables.$space;
     }
 }

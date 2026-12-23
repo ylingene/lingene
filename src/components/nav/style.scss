@@ -1,17 +1,17 @@
-@import "../../styles/colors";
-@import "../../styles/variables";
-@import "../container/style";
+@use "../../styles/colors";
+@use "../../styles/variables";
+@use "../container/style";
 
 $mobile-nav-height: 60px;
 
 // placeholder selector to be extended
 %_link {
-    border-bottom: 2px solid rgba($blue, 0);
+    border-bottom: 2px solid rgba(colors.$blue, 0);
     font-weight: 700;
     padding-bottom: 1px;
     transition:
-        color $transition-time linear,
-        border-color $transition-time-fast linear;
+        color variables.$transition-time linear,
+        border-color variables.$transition-time-fast linear;
 }
 
 .icon {
@@ -22,7 +22,7 @@ $mobile-nav-height: 60px;
 .mobileDots {
     display: flex;
     justify-content: center;
-    margin-top: $space;
+    margin-top: variables.$space;
 }
 
 .mobileMenu {
@@ -31,16 +31,16 @@ $mobile-nav-height: 60px;
     @extend .container;
     display: flex;
     flex-direction: column;
-    background-color: $white;
-    gap: $space;
+    background-color: colors.$white;
+    gap: variables.$space;
     height: calc(100vh - #{$mobile-nav-height});
     opacity: 0;
-    padding-top: $space-med;
+    padding-top: variables.$space-med;
     pointer-events: none;
     position: absolute;
     transition:
-        opacity $transition-time-fast linear,
-        visibility $transition-time-fast linear;
+        opacity variables.$transition-time-fast linear,
+        visibility variables.$transition-time-fast linear;
     visibility: hidden;
     z-index: 1;
 }
@@ -49,7 +49,7 @@ $mobile-nav-height: 60px;
     opacity: 1;
     pointer-events: auto;
     // no visibility transition here so links can be focused as soon as the menu starts opening
-    transition: opacity $transition-time-fast linear;
+    transition: opacity variables.$transition-time-fast linear;
     visibility: visible;
 }
 
@@ -69,34 +69,34 @@ $mobile-nav-height: 60px;
     align-items: flex-start;
     display: flex;
     flex-direction: column;
-    gap: $space;
+    gap: variables.$space;
 }
 
 .mobileSocial {
     display: flex;
-    margin-top: $space;
+    margin-top: variables.$space;
 }
 
 .mobileSubLink {
-    margin-left: $space;
+    margin-left: variables.$space;
 }
 
 .navigation {
     display: flex;
-    gap: $space;
+    gap: variables.$space;
 }
 
 .navigationContainer {
     font-family: Inter;
     font-size: 18px;
-    margin-bottom: $space-x-large;
+    margin-bottom: variables.$space-x-large;
 
-    @media screen and (max-width: $screen-mobile-medium) {
-        margin-bottom: $space-large;
+    @media screen and (max-width: variables.$screen-mobile-medium) {
+        margin-bottom: variables.$space-large;
     }
 
-    @media screen and (max-width: $screen-mobile-small) {
-        margin-bottom: $space-med;
+    @media screen and (max-width: variables.$screen-mobile-small) {
+        margin-bottom: variables.$space-med;
     }
 }
 
@@ -111,7 +111,7 @@ $mobile-nav-height: 60px;
     position: relative;
 
     &:hover .navigationLink {
-        border-color: rgba($blue, 0);
+        border-color: rgba(colors.$blue, 0);
     }
 
     &:hover .navigationSubContainer {
@@ -126,7 +126,7 @@ $mobile-nav-height: 60px;
     pointer-events: none;
     position: absolute;
     top: 24px;
-    transition: opacity $transition-time linear;
+    transition: opacity variables.$transition-time linear;
     z-index: 1;
 }
 
@@ -142,10 +142,10 @@ $mobile-nav-height: 60px;
 }
 
 .navigationSubLinks {
-    background-color: $white;
+    background-color: colors.$white;
     border-radius: 4px;
-    box-shadow: 0 2px 20px 0 rgba($black, 0.1);
-    padding: 8px $space;
+    box-shadow: 0 2px 20px 0 rgba(colors.$black, 0.1);
+    padding: 8px variables.$space;
 }
 
 .wrapper {
@@ -154,7 +154,7 @@ $mobile-nav-height: 60px;
     height: 66px;
     justify-content: space-between;
 
-    @media screen and (max-width: $screen-mobile-medium) {
+    @media screen and (max-width: variables.$screen-mobile-medium) {
         display: none;
     }
 }
@@ -162,12 +162,12 @@ $mobile-nav-height: 60px;
 .wrapperMobile {
     display: block;
 
-    @media screen and (min-width: $screen-mobile-medium + 1) {
+    @media screen and (min-width: variables.$screen-mobile-medium + 1) {
         display: none;
     }
 }
 
 // @bottom for CSS specificity (tiering)
 .active {
-    border-color: $blue;
+    border-color: colors.$blue;
 }

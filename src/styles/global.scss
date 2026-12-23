@@ -1,5 +1,5 @@
-@import "./colors";
-@import "./variables";
+@use "./colors";
+@use "./variables";
 
 // for keeping footer at bottom
 html,
@@ -10,7 +10,7 @@ body,
 }
 
 body {
-    color: $black;
+    color: colors.$black;
     font-family: Roboto, sans-serif;
     font-size: 16px;
     margin: 0;
@@ -19,10 +19,10 @@ body {
 a {
     color: inherit;
     text-decoration: none;
-    transition: color $transition-time linear;
+    transition: color variables.$transition-time linear;
 
     &:hover {
-        color: $blue;
+        color: colors.$blue;
     }
 }
 

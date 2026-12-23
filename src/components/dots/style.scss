@@ -1,4 +1,4 @@
-@import "../../styles/colors";
+@use "../../styles/colors";
 
 $small-height: 10px;
 $large-height: 12px;
@@ -12,19 +12,19 @@ $large-height: 12px;
 .blueDot {
     @extend %_dot;
 
-    background-color: $light-blue;
+    background-color: colors.$light-blue;
 }
 
 .redDot {
     @extend %_dot;
 
-    background-color: $light-red;
+    background-color: colors.$light-red;
 }
 
 .greenDot {
     @extend %_dot;
 
-    background-color: $light-green;
+    background-color: colors.$light-green;
 }
 
 .largeDot {
