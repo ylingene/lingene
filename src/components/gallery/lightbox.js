@@ -157,8 +157,8 @@ const initializeLightbox = () => {
         }
     })
 
-    // In Safari, PhotoSwipe waits for decode() before adding the opened image, which
-    // leaves the slide blank. If the image has loaded, add it right away instead.
+    // PhotoSwipe adds the opened image right away, except in Safari, where it waits for
+    // decode() and leaves the slide blank. If the image has loaded, don't wait.
     lightbox.on("contentAppend", (e) => {
         const { content } = e
         if (content.slide?.isActive && content.state === "loaded") {
