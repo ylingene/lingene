@@ -1,8 +1,9 @@
 name: Keep photos
 
-# GitHub deletes saved photos that go unused for 7 days. Without them, every pull
-# request run would need to download all the photos, which uses up the monthly
-# allowance. This keeps them in use, and saves them again if they're gone.
+# Keeps the photos in the GitHub Actions cache. Without that cache, every pull
+# request run would download all of them from Git LFS, which allows 10 GiB of
+# downloads a month. GitHub deletes a cache that goes unused for 7 days, so this
+# refreshes it twice a week, and fills it again if it's gone.
 on:
     schedule:
         # Mondays and Thursdays
@@ -12,36 +13,33 @@ on:
 permissions:
     contents: read
 
-# Also fails a step when a command inside a pipe fails
-defaults:
-    run:
-        shell: bash
-
-# A second run waits, then finds the photos that the first one saved
+# Singleton: only one run at a time. A second run waits, then finds the cache that
+# the first one filled, so the photos are never downloaded twice.
 concurrency:
     group: keep-photos
 
 jobs:
     keep-photos:
-        # Photos saved from another branch can't be used by pull requests
+        # Pull requests can't use a cache saved from another branch
         if: github.ref == 'refs/heads/master'
         runs-on: ubuntu-24.04
         timeout-minutes: 10
         steps:
-            # Only looking them up is enough to keep them for another 7 days
-            - name: Look for saved photos
-              id: saved-photos
+            # Finding the cache also refreshes it for another 7 days, without
+            # downloading it
+            - name: Look for the photo cache
+              id: photo-cache
               uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   # Must match the path in test.yml, or nothing is found
                   path: .git/lfs
-                  # Never an exact match. Any saved photos will do.
+                  # Never an exact match. Any photo cache will do.
                   key: photos-any
                   restore-keys: photos-
                   lookup-only: true
 
             - name: Check out the code, without photos
-              if: steps.saved-photos.outputs.cache-matched-key == ''
+              if: steps.photo-cache.outputs.cache-matched-key == ''
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   lfs: false
@@ -49,7 +47,7 @@ jobs:
 
             - name: Download the photos
               id: photos
-              if: steps.saved-photos.outputs.cache-matched-key == ''
+              if: steps.photo-cache.outputs.cache-matched-key == ''
               run: |
                   git lfs pull
                   # Photos that weren't downloaded are listed with "-" instead of "*"
@@ -58,11 +56,12 @@ jobs:
                       echo "$missing"
                       exit 1
                   fi
-                  echo "key=$(scripts/photos-key.sh)" >> "$GITHUB_OUTPUT"
+                  key=$(scripts/photos-key.sh)
+                  echo "key=$key" >> "$GITHUB_OUTPUT"
                   du -sh .git/lfs
 
-            - name: Save the photos
-              if: steps.saved-photos.outputs.cache-matched-key == ''
+            - name: Save the photos to the cache
+              if: steps.photo-cache.outputs.cache-matched-key == ''
               uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               with:
                   path: .git/lfs

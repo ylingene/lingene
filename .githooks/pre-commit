@@ -2,6 +2,10 @@
 # Lints and formats the staged files with ESLint and Prettier. Configured by
 # "lint-staged" in package.json.
 
+if ! git hook list pre-push 2>/dev/null | grep -q photo-check; then
+    echo "pre-commit: pushes won't check CI's photo cache, run 'yarn install' to set that up" >&2
+fi
+
 if [ ! -x node_modules/.bin/lint-staged ]; then
     echo "pre-commit: skipped linting and formatting, run 'yarn install' first" >&2
     exit 0

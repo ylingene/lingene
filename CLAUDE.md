@@ -34,10 +34,11 @@ Never add to these to get a pass:
 
 ## Photos in CI
 
-Photos are stored in Git LFS, which allows 10 GiB of downloads a month. All of them together are about 650 MB, so CI downloads them once and saves them for later runs.
+Photos are stored in Git LFS, which allows 10 GiB of downloads a month. To stay under that, CI downloads them once and keeps them in the GitHub Actions cache for later runs.
 
--   GitHub deletes saved photos that go unused for 7 days. `keep-photos.yml` runs twice a week to prevent that, and saves them again if they're gone.
--   If a pull request run stops with "No saved photos", run the "Keep photos" workflow on `master`, then re-run it. Don't remove that check: without it, every push downloads all the photos.
+-   GitHub deletes a cache that goes unused for 7 days. `keep-photos.yml` refreshes it twice a week, and fills it again if it's gone.
+-   If a pull request run stops with "There's no photo cache", run the "Keep photos" workflow on `master`, then re-run it. Don't remove that check: without it, every push downloads all the photos.
+-   Before each push, `.githooks/pre-push` checks that the cache exists and fills it if not. If a commit warns that this check isn't set up, run `yarn install`. It needs Git 2.54 or later.
 -   Never push with `--no-verify`. It also skips uploading new photos.
 
 ## Not covered by the tests
