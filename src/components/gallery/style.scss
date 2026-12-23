@@ -1,5 +1,4 @@
-@import "../../styles/colors";
-@import "../../styles/variables";
+@use "../../styles/variables";
 
 .galleryContainer {
     display: flex;
@@ -23,6 +22,6 @@
 }
 
 :export {
-    screen_mobile_small: $mobile-small;
-    screen_desktop: $desktop;
+    screen_mobile_small: variables.$mobile-small;
+    screen_desktop: variables.$desktop;
 }

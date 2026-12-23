@@ -1,22 +1,22 @@
-@import "../../styles/colors";
-@import "../../styles/image";
-@import "../../styles/variables";
+@use "../../styles/colors";
+@use "../../styles/image";
+@use "../../styles/variables";
 
 .header {
-    color: $white;
+    color: colors.$white;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding: $space-med;
+    padding: variables.$space-med;
     width: 50%;
 
-    @media screen and (max-width: $screen-mobile-medium) {
-        padding: $space;
+    @media screen and (max-width: variables.$screen-mobile-medium) {
+        padding: variables.$space;
         width: auto;
     }
 
-    @media screen and (max-width: $screen-mobile-small) {
-        padding: $space-small;
+    @media screen and (max-width: variables.$screen-mobile-small) {
+        padding: variables.$space-small;
     }
 }
 
@@ -36,32 +36,32 @@
 .post {
     display: flex;
     flex-flow: row;
-    margin-bottom: $space;
+    margin-bottom: variables.$space;
     width: 100%;
     transition: none;
 
     &:hover {
-        color: $white;
+        color: colors.$white;
         text-decoration: underline;
     }
 
-    @media screen and (max-width: $screen-mobile-medium) {
+    @media screen and (max-width: variables.$screen-mobile-medium) {
         flex-flow: column;
     }
 }
 
 .postDetail {
-    @media screen and (max-width: $screen-mobile-small) {
+    @media screen and (max-width: variables.$screen-mobile-small) {
         display: none;
     }
 }
 
 .postTitle {
-    @media screen and (max-width: $screen-mobile-small) {
+    @media screen and (max-width: variables.$screen-mobile-small) {
         font-size: 1em;
     }
 }
 
 :export {
-    screen_mobile_small: $mobile-small;
+    screen_mobile_small: variables.$mobile-small;
 }

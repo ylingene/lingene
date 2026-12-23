@@ -1,16 +1,16 @@
-@import "../../styles/colors";
-@import "../../styles/variables";
+@use "../../styles/colors";
+@use "../../styles/variables";
 
 $social: 24px;
 $socialSmall: 22px;
 
 %_icon {
     display: block;
-    fill: $black;
-    transition: fill $transition-time linear;
+    fill: colors.$black;
+    transition: fill variables.$transition-time linear;
 
     &:hover {
-        fill: $blue;
+        fill: colors.$blue;
     }
 }
 
@@ -38,6 +38,6 @@ $socialSmall: 22px;
     display: flex;
 
     & > * {
-        padding-right: $space-small;
+        padding-right: variables.$space-small;
     }
 }

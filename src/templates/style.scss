@@ -1,4 +1,4 @@
-@import "../styles/variables";
+@use "../styles/variables";
 
 $content-spacing: 24px;
 
@@ -13,7 +13,7 @@ $content-spacing: 24px;
     flex-wrap: wrap;
     justify-content: space-between;
     list-style: none;
-    margin: ($space - 5) 0 0 0; // adjusting for 5px gallery margin
+    margin: (variables.$space - 5) 0 0 0; // adjusting for 5px gallery margin
     padding: 0;
 }
 
@@ -30,12 +30,12 @@ $content-spacing: 24px;
 .contentSection {
     display: grid;
     grid-template-columns: fit-content(700px) 1fr;
-    margin-bottom: $space-med;
+    margin-bottom: variables.$space-med;
 
-    @media screen and (max-width: $screen-mobile-large) {
+    @media screen and (max-width: variables.$screen-mobile-large) {
         grid-template-columns: 1fr;
         row-gap: $content-spacing;
-        margin-bottom: $space;
+        margin-bottom: variables.$space;
     }
 }
 

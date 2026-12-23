@@ -1,4 +1,4 @@
-@import "../../styles/colors";
+@use "../../styles/colors";
 
 /**
 * Created a separate file because scss modules affects everything besides
@@ -12,11 +12,11 @@
     --pswp-placeholder-bg: white; // override default black placeholder color
 
     .pswp__bg {
-        background: $white;
+        background: colors.$white;
     }
 
     .pswp__icn {
-        fill: $black;
+        fill: colors.$black;
     }
 
     .pswp__icn-shadow {

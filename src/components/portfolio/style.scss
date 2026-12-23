@@ -1,23 +1,22 @@
-@import "../../styles/colors";
-@import "../../styles/image";
-@import "../../styles/variables";
+@use "../../styles/colors";
+@use "../../styles/variables";
 
 .filter {
     border: none;
-    border-bottom: 2px solid rgba($blue, 0);
-    margin-right: $space-small;
+    border-bottom: 2px solid rgba(colors.$blue, 0);
+    margin-right: variables.$space-small;
     padding: 0;
     text-transform: capitalize;
 
     &:hover {
-        color: $blue;
+        color: colors.$blue;
     }
 }
 
 .filterActive {
-    border-color: $blue;
+    border-color: colors.$blue;
 }
 
 .filters {
-    margin-bottom: $space-small;
+    margin-bottom: variables.$space-small;
 }

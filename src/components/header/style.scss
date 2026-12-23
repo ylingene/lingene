@@ -1,5 +1,5 @@
-@import "../../styles/colors";
-@import "../../styles/variables";
+@use "../../styles/colors";
+@use "../../styles/variables";
 
 %_border {
     height: 50px;
@@ -12,19 +12,19 @@
 .borderBlue {
     @extend %_border;
 
-    background-color: $light-blue;
+    background-color: colors.$light-blue;
 }
 
 .borderGreen {
     @extend %_border;
 
-    background-color: $light-green;
+    background-color: colors.$light-green;
 }
 
 .borderRed {
     @extend %_border;
 
-    background-color: $light-red;
+    background-color: colors.$light-red;
 }
 
 .description {
@@ -32,10 +32,10 @@
 }
 
 .header {
-    margin-bottom: $space-med;
+    margin-bottom: variables.$space-med;
 }
 
 .title {
     display: flex;
-    margin-bottom: $space;
+    margin-bottom: variables.$space;
 }
