@@ -34,7 +34,7 @@ export default Collections
 
 export const pageQuery = graphql`
     query {
-        allMarkdownRemark(sort: { fields: [frontmatter___date], order: DESC }) {
+        allMarkdownRemark(sort: { frontmatter: { date: DESC } }) {
             nodes {
                 fields {
                     slug
