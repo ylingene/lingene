@@ -149,6 +149,10 @@ const MainNav = () => (
 
 const MobileNav = ({ location }) => {
     const [isOpen, setIsOpen] = useState(false)
+    // The button is on the page before React has loaded, but can't open the menu until then
+    const [isReady, setIsReady] = useState(false)
+
+    useEffect(() => setIsReady(true), [])
 
     useEffect(() => {
         // prevent scrolling when mobile nav is open
@@ -170,6 +174,7 @@ const MobileNav = ({ location }) => {
                     aria-expanded={isOpen}
                     aria-label="Menu"
                     className={mobileMenuButton}
+                    disabled={!isReady}
                     onClick={() => setIsOpen(!isOpen)}
                 >
                     {!isOpen ? (

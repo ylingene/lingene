@@ -121,6 +121,8 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
         }
 
         await page.goto("/")
+        // Unlike click(), focus() doesn't wait for the button to be enabled
+        await expect(getMenuButton(page)).toBeEnabled()
         await expectMenuClosed(page)
         await expectTabSkipsMenu()
 
