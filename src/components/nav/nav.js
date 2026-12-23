@@ -96,7 +96,6 @@ NavLink.propTypes = {
     children: PropTypes.node.isRequired,
     to: PropTypes.string.isRequired,
     checkIsActive: PropTypes.bool,
-    // Anything the classnames library accepts
     linkStyles: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
 }
 

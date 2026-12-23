@@ -11,8 +11,6 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 -   `yarn lint`: checks the JavaScript with ESLint.
 -   `yarn format:check`: checks formatting. `yarn format` fixes it.
 
-CI runs both checks on every pull request. A pre-commit hook runs them on staged files, fixes what it can, and blocks the commit if a lint error is left.
-
 ## Testing rules
 
 -   Run `yarn test` before calling a change done.
