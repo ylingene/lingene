@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useLayoutEffect } from "react"
 import {
     COLLECTIONS,
     ERROR,
@@ -32,6 +32,9 @@ export const getPage = (location) => {
  * reports the zoomed visual viewport in innerWidth). The listener also only
  * fires when the query flips, not on every resize event.
  *
+ * Uses a layout effect so that the first result is ready before the browser
+ * paints.
+ *
  * @param {string} query - media query, e.g. "(max-width: 400px)"
  * @returns {boolean|null} whether the query matches; null until mounted since
  * window is not defined during Gatsby SSR
@@ -39,7 +42,7 @@ export const getPage = (location) => {
 export const useMediaQuery = (query) => {
     const [matches, setMatches] = useState(null)
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const mediaQueryList = window.matchMedia(query)
         setMatches(mediaQueryList.matches)
 

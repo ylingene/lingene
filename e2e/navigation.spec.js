@@ -3,6 +3,7 @@ import {
     MOBILE,
     blockPhotoDownloads,
     collections,
+    getPhotoImages,
     getPhotos,
     nostalgia,
     openGallery,
@@ -164,6 +165,48 @@ test("previous and next links go through every collection", async ({
         await getLink(page, `${collections[i].title} →`).click()
         await expectCollectionTitle(page, collections[i])
     }
+})
+
+test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
+    test("photos don't flash when going back and forward", async ({ page }) => {
+        const [newer, older] = collections
+        const expectGallery = async (collection) => {
+            await expectCollectionTitle(page, collection)
+            await expect(getPhotoImages(page)).toHaveCount(
+                collection.photos.length
+            )
+        }
+
+        await openGallery(page, newer.path, newer.photos.length)
+        await getLink(page, `← ${older.title}`).click()
+        await expectGallery(older)
+
+        // Both galleries have been shown now, so there should be photos in every
+        // frame from here on
+        await page.evaluate(() => {
+            window.frameCounts = { total: 0, empty: 0 }
+            const checkFrame = () => {
+                window.frameCounts.total++
+                if (
+                    !document.querySelector("#pswp-gallery [data-main-image]")
+                ) {
+                    window.frameCounts.empty++
+                }
+                requestAnimationFrame(checkFrame)
+            }
+            requestAnimationFrame(checkFrame)
+        })
+        for (let i = 0; i < 3; i++) {
+            await page.goBack()
+            await expectGallery(newer)
+            await page.goForward()
+            await expectGallery(older)
+        }
+
+        const { total, empty } = await page.evaluate(() => window.frameCounts)
+        expect(total, "frames checked").toBeGreaterThan(0)
+        expect(empty, "frames without photos").toBe(0)
+    })
 })
 
 test("page title, description and share tags change with the page", async ({
