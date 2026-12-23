@@ -14,7 +14,7 @@ defaults:
         shell: bash
 
 # A newer push to a pull request cancels its older run. Runs on master always
-# finish, because they save the photos for later runs.
+# finish, because they save the photos for later runs and deploy the site.
 concurrency:
     group: tests-${{ github.event.pull_request.number || github.run_id }}
     cancel-in-progress: true
@@ -182,3 +182,49 @@ jobs:
                   retention-days: 7
                   # There's no report if an earlier step failed
                   if-no-files-found: ignore
+
+            # Only tested builds get this far. The saved build above can't be used
+            # instead, because it often holds older code.
+            - name: Upload the site for deploying
+              if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+              uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+              with:
+                  path: public
+
+    deploy:
+        needs: [lint, test]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        # The only job with write access. It installs no packages, so no
+        # third-party npm code runs with that access.
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        # One deploy at a time, and never cancel one that's waiting
+        concurrency:
+            group: deploy
+            queue: max
+        steps:
+            # Runs can finish out of order, and an older build mustn't replace a
+            # newer one
+            - name: Check that this is still the latest commit
+              id: latest
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+                  if [ "$latest" = "$GITHUB_SHA" ]; then
+                      echo "deploy=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::notice::Skipped, because master has moved on to $latest"
+                  fi
+
+            - name: Deploy
+              id: deploy
+              if: steps.latest.outputs.deploy == 'true'
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

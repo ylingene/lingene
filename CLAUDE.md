@@ -32,6 +32,15 @@ Never add to these to get a pass:
 -   `photos aren't cropped on small tablets` in `gallery-layout.spec.js` is expected to fail. If it's reported as failing because it passed, the cropping is fixed: remove its `test.fail()`.
 -   `PAGES_WITHOUT_IMAGE` and `PAGES_WITH_LARGE_IMAGE` in `share-tags.spec.js` list pages with known share image problems. Remove a page once it's fixed.
 
+## Deploying
+
+Merging to `master` publishes the site. Once the checks pass, the `deploy` job in `test.yml` publishes the build they ran on, about 7 minutes after the merge.
+
+-   Finish iPhone testing and run `yarn test` on a Mac before merging. CI doesn't compare the screenshots.
+-   To undo a deploy, revert the commit on `master`.
+-   If `master` moves on before a deploy starts, that deploy is skipped and the newer commit's run publishes instead.
+-   `yarn deploy` doesn't update the site any more. It's only a fallback: in the repository settings, first set the Pages source back to the `gh-pages` branch, and allow that branch to deploy to the `github-pages` environment.
+
 ## Photos in CI
 
 Photos are stored in Git LFS, which allows 10 GiB of downloads a month. To stay under that, CI downloads them once and keeps them in the GitHub Actions cache for later runs.
