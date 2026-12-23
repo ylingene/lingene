@@ -25,15 +25,31 @@ const Dot = ({ className, colorClassName, isLarge = false }) => (
     <div className={cx(className, colorClassName, { largeDot: isLarge })}></div>
 )
 
+Dot.propTypes = {
+    className: PropTypes.string,
+    colorClassName: PropTypes.string.isRequired,
+    isLarge: PropTypes.bool,
+}
+
+const colorDotPropTypes = {
+    className: PropTypes.string,
+    isLarge: PropTypes.bool,
+}
+
 export const BlueDot = ({ className, isLarge = false }) => (
     <Dot className={className} colorClassName={blueDot} isLarge={isLarge} />
 )
+BlueDot.propTypes = colorDotPropTypes
+
 export const GreenDot = ({ className, isLarge = false }) => (
     <Dot className={className} colorClassName={greenDot} isLarge={isLarge} />
 )
+GreenDot.propTypes = colorDotPropTypes
+
 export const RedDot = ({ className, isLarge = false }) => (
     <Dot className={className} colorClassName={redDot} isLarge={isLarge} />
 )
+RedDot.propTypes = colorDotPropTypes
 
 const Dots = ({ location }) => {
     const currentPage = getPage(location)

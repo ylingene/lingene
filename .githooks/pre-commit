@@ -1,8 +1,9 @@
 #!/bin/sh
-# Formats the staged files with Prettier. Configured by "lint-staged" in package.json.
+# Lints and formats the staged files with ESLint and Prettier. Configured by
+# "lint-staged" in package.json.
 
 if [ ! -x node_modules/.bin/lint-staged ]; then
-    echo "pre-commit: skipped formatting, run 'yarn install' first" >&2
+    echo "pre-commit: skipped linting and formatting, run 'yarn install' first" >&2
     exit 0
 fi
 

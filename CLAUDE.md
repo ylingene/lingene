@@ -8,6 +8,10 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 -   `yarn test lightbox.spec.js`: runs one spec. It still builds first.
 -   `REUSE_SERVER=1 yarn test`: tests whatever is already being served on port 9000, without rebuilding. Changes made since that build aren't tested.
 -   `yarn test:visual:update`: rebuilds, then replaces the saved screenshots. See below before running it.
+-   `yarn lint`: checks the JavaScript with ESLint.
+-   `yarn format:check`: checks formatting. `yarn format` fixes it.
+
+CI runs both checks on every pull request. A pre-commit hook runs them on staged files, fixes what it can, and blocks the commit if a lint error is left.
 
 ## Testing rules
 

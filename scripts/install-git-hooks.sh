@@ -9,7 +9,7 @@ hook="$hooks/pre-commit"
 marker="Installed by scripts/install-git-hooks.sh"
 
 if [ -e "$hook" ] && ! grep -q "$marker" "$hook"; then
-    echo "Kept your existing pre-commit hook, so commits won't be formatted: $hook" >&2
+    echo "Kept your existing pre-commit hook, so commits won't be linted or formatted: $hook" >&2
     exit 0
 fi
 

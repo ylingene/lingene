@@ -1,6 +1,7 @@
 import classNames from "classnames/bind"
 import React, { useState, useEffect } from "react"
 import { Link } from "gatsby"
+import PropTypes from "prop-types"
 
 import Container from "../container/container"
 import NavigationDots from "../dots/dots"
@@ -91,6 +92,14 @@ const NavLink = ({
     )
 }
 
+NavLink.propTypes = {
+    children: PropTypes.node.isRequired,
+    to: PropTypes.string.isRequired,
+    checkIsActive: PropTypes.bool,
+    // Anything the classnames library accepts
+    linkStyles: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
+}
+
 const MobileNavLink = ({ children, isSubLink = false, ...props }) => {
     const mobileLinkStyles = [navigationLink, { mobileSubLink: isSubLink }]
     return (
@@ -98,6 +107,11 @@ const MobileNavLink = ({ children, isSubLink = false, ...props }) => {
             {children}
         </NavLink>
     )
+}
+
+MobileNavLink.propTypes = {
+    children: PropTypes.node.isRequired,
+    isSubLink: PropTypes.bool,
 }
 
 const MainNav = () => (
@@ -207,6 +221,12 @@ const MobileNav = ({ location }) => {
     )
 }
 
+MobileNav.propTypes = {
+    location: PropTypes.shape({
+        pathname: PropTypes.string,
+    }).isRequired,
+}
+
 // wrapper & wrapperMobile css media queries determines which nav to display
 const Nav = ({ location }) => (
     <Container className={navigationContainer}>
@@ -214,5 +234,11 @@ const Nav = ({ location }) => (
         <MobileNav location={location} />
     </Container>
 )
+
+Nav.propTypes = {
+    location: PropTypes.shape({
+        pathname: PropTypes.string,
+    }).isRequired,
+}
 
 export default Nav
