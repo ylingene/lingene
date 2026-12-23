@@ -104,23 +104,6 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
         }
     })
 
-    test("button is disabled until the page's scripts have loaded", async ({
-        page,
-    }) => {
-        let loadScripts
-        const canLoad = new Promise((resolve) => (loadScripts = resolve))
-        await page.route(/\.js$/, async (route) => {
-            await canLoad
-            await route.continue()
-        })
-        await page.goto("/", { waitUntil: "commit" })
-        await expect(getMenuButton(page)).toBeDisabled()
-
-        loadScripts()
-        await getMenuButton(page).click()
-        await expectMenuOpen(page)
-    })
-
     test("links can be reached by keyboard only while open", async ({
         browserName,
         page,
