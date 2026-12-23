@@ -20,10 +20,37 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    lint:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - name: Check out the code, without photos
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  lfs: false
+                  persist-credentials: false
+
+            - name: Install Node
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: .nvmrc
+                  cache: yarn
+
+            - name: Install packages
+              id: install
+              run: yarn install --frozen-lockfile
+
+            - name: Lint
+              run: yarn lint
+
+            # Runs even when linting fails, so one run shows every problem
+            - name: Check formatting
+              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+              run: yarn format:check
+
     test:
         # Playwright only supports specific Ubuntu versions, so don't use "latest"
         runs-on: ubuntu-24.04
-        # Runs take about 6 minutes
         timeout-minutes: 20
         env:
             GATSBY_TELEMETRY_DISABLED: 1

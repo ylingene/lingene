@@ -10,7 +10,7 @@ const PHOTOSWIPE_OPTIONS = {
     tapAction: "next",
     showAnimationDuration: 0,
     hideAnimationDuration: 200,
-    paddingFn: (viewportSize, itemData, index) => {
+    paddingFn: (viewportSize) => {
         // Have top & bottom lightbox padding on smaller screens.
         // Called often, so must be performant
         const padding = viewportSize.x < 800 ? 24 : 48
@@ -101,7 +101,7 @@ const initializeLightbox = () => {
     */
 
     // add custom attributes to pswp data
-    lightbox.addFilter("itemData", (itemData, index) => {
+    lightbox.addFilter("itemData", (itemData) => {
         // itemData.webpSrc = itemData.element.dataset.pswpWebpSrc
         // itemData.avifSrc = itemData.element.dataset.pswpAvifSrc
         itemData.alt = itemData.element.dataset.pswpAlt

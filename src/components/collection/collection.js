@@ -44,7 +44,7 @@ const getImageLoadBehavior = (i) => {
     return i < 2 ? "eager" : "lazy"
 }
 
-const CollectionPost = ({ frontmatter, fields, excerpt }, i) => {
+const CollectionPost = ({ frontmatter, fields }, i) => {
     return (
         <article
             key={fields.slug}
@@ -69,10 +69,6 @@ const CollectionPost = ({ frontmatter, fields, excerpt }, i) => {
     )
 }
 
-CollectionPost.defaultProps = {
-    excerpt: ``,
-}
-
 CollectionPost.propTypes = {
     frontmatter: PropTypes.shape({
         date: PropTypes.string.isRequired,
@@ -90,7 +86,6 @@ CollectionPost.propTypes = {
     fields: PropTypes.shape({
         slug: PropTypes.string.isRequired,
     }).isRequired,
-    excerpt: PropTypes.string,
 }
 
 const Collection = ({ headerData, posts }) => {
