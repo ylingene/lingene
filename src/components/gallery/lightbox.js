@@ -67,6 +67,10 @@ export const warmImage = (lightbox, index) => {
     lightbox.lazyLoadData(lightbox.getItemData(index), index)
 }
 
+// Separate from the page's code, so it doesn't slow down loading the page. Every
+// call shares one download, unless it fails.
+const importPhotoSwipe = () => import("photoswipe")
+
 /**
  * Creates and initializes the lightbox. The caller must call destroy() on it when
  * the component unmounts.
@@ -78,7 +82,7 @@ const initializeLightbox = () => {
         gallery: "#" + GALLERY_ID, // id of the parent container
         children: "a", // child pswp elements within parent container
         ...PHOTOSWIPE_OPTIONS,
-        pswpModule: () => import("photoswipe"),
+        pswpModule: importPhotoSwipe,
     })
 
     /*
@@ -207,6 +211,11 @@ const initializeLightbox = () => {
 
     // managing the lightbox
     lightbox.init()
+
+    // Download PhotoSwipe now, so the first photo opens without waiting for it. If
+    // this fails, opening a photo tries again. Without the catch, Gatsby would
+    // reload the page.
+    importPhotoSwipe().catch(() => {})
     return lightbox
 }
 

@@ -92,6 +92,29 @@ const expectHoverWarmsShownFile = async (page, index, photo) => {
     return warmedFile
 }
 
+/**
+ * Counts the downloads of PhotoSwipe's main code, which opens the lightbox. Its
+ * file is recognized by a class name, since the file name changes between builds.
+ *
+ * @param {function} [handleRoute] - answers a download, given the route, the real
+ * response and the download's number, starting at 1
+ */
+const countPhotoSwipeDownloads = async (
+    page,
+    handleRoute = (route, response) => route.fulfill({ response })
+) => {
+    const downloads = { count: 0 }
+    await page.route("**/*.js", async (route) => {
+        const response = await route.fetch()
+        if (!(await response.text()).includes("pswp__scroll-wrap")) {
+            return route.fulfill({ response })
+        }
+        downloads.count++
+        return handleRoute(route, response, downloads.count)
+    })
+    return downloads
+}
+
 test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
     test.describe("hovering prepares the file the lightbox shows", () => {
         // The lightbox shows a larger file than the thumbnail for these photos,
@@ -227,6 +250,41 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
                 "decoding",
                 "sync"
             )
+        })
+    })
+
+    test.describe("PhotoSwipe is downloaded early", () => {
+        const photo = photographyPhotos[3]
+
+        test("so opening the first photo doesn't download any code", async ({
+            page,
+        }) => {
+            const downloads = await countPhotoSwipeDownloads(page)
+            await openGallery(page, "/photography", photographyPhotos.length)
+            await expect.poll(() => downloads.count).toBe(1)
+
+            await page.route("**/*.js", (route) => route.abort())
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photo)
+        })
+
+        test("and again on opening a photo if that failed", async ({
+            page,
+        }) => {
+            const uncaughtErrors = []
+            page.on("pageerror", (error) => uncaughtErrors.push(error.message))
+            const downloads = await countPhotoSwipeDownloads(
+                page,
+                (route, response, number) =>
+                    number === 1 ? route.abort() : route.fulfill({ response })
+            )
+            await openGallery(page, "/photography", photographyPhotos.length)
+            await expect.poll(() => downloads.count).toBe(1)
+
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photo)
+            expect(downloads.count).toBe(2)
+            expect(uncaughtErrors).toEqual([])
         })
     })
 
