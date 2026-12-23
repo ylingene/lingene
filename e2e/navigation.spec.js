@@ -104,6 +104,53 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
         }
     })
 
+    test.describe("tapped before the page's scripts have loaded", () => {
+        // Holds the scripts back until the returned function is called
+        const openHomeWithoutScripts = async (page) => {
+            let loadScripts
+            const canLoad = new Promise((resolve) => (loadScripts = resolve))
+            await page.route(/\.js$/, async (route) => {
+                await canLoad
+                await route.continue()
+            })
+            await page.goto("/", { waitUntil: "commit" })
+            return loadScripts
+        }
+        // Gatsby adds this mark once React has taken over the page
+        const waitForReact = (page) =>
+            page.waitForFunction(
+                () =>
+                    performance.getEntriesByName("onInitialClientRender").length
+            )
+
+        test("opens once they have", async ({ page }) => {
+            const loadScripts = await openHomeWithoutScripts(page)
+            await getMenuButton(page).click()
+            await expectMenuClosed(page)
+
+            loadScripts()
+            await expectMenuOpen(page)
+
+            await getMenuButton(page).click()
+            await expectMenuClosed(page)
+        })
+
+        test("stays closed if the button was scrolled past", async ({
+            page,
+        }) => {
+            const loadScripts = await openHomeWithoutScripts(page)
+            await getMenuButton(page).click()
+            await page.mouse.wheel(0, 300)
+            await expect
+                .poll(() => getScrollPosition(page))
+                .toBeGreaterThan(100)
+
+            loadScripts()
+            await waitForReact(page)
+            await expectMenuClosed(page)
+        })
+    })
+
     test("links can be reached by keyboard only while open", async ({
         browserName,
         page,
