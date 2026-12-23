@@ -35,6 +35,8 @@ jobs:
                   path: .git/lfs
                   # "photos-any" is a placeholder, because a key is required. The line below it
                   # finds the newest cache starting with "photos-", whichever photos it holds.
+                  # Even an outdated cache is useful, because CI then only downloads the photos
+                  # it's missing.
                   key: photos-any
                   restore-keys: photos-
                   lookup-only: true
