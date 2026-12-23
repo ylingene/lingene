@@ -1,6 +1,10 @@
 import { getImage } from "gatsby-plugin-image"
 import PhotoSwipeLightbox from "photoswipe/lightbox"
 
+// A dynamic import, so PhotoSwipe is built as its own file and the page can load
+// without waiting for it. Every call shares one download, unless it fails.
+const importPhotoSwipe = () => import("photoswipe")
+
 const PHOTOSWIPE_OPTIONS = {
     zoom: false,
     counter: false,
@@ -66,10 +70,6 @@ export const warmImage = (lightbox, index) => {
     }
     lightbox.lazyLoadData(lightbox.getItemData(index), index)
 }
-
-// Separate from the page's code, so it doesn't slow down loading the page. Every
-// call shares one download, unless it fails.
-const importPhotoSwipe = () => import("photoswipe")
 
 /**
  * Creates and initializes the lightbox. The caller must call destroy() on it when

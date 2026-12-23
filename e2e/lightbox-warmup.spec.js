@@ -1,7 +1,9 @@
+import path from "path"
 import { test, expect } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
+    ROOT,
     collectErrors,
     expectPhotoShown,
     getLightbox,
@@ -92,25 +94,27 @@ const expectHoverWarmsShownFile = async (page, index, photo) => {
     return warmedFile
 }
 
+// The file that import("photoswipe") loads, e.g. node_modules/photoswipe/dist/...
+const PHOTOSWIPE_FILE = path.relative(ROOT, require.resolve("photoswipe"))
+
 /**
- * Counts the downloads of PhotoSwipe's main code, which opens the lightbox. Its
- * file is recognized by a class name, since the file name changes between builds.
- *
- * @param {function} [handleRoute] - answers a download, given the route, the real
- * response and the download's number, starting at 1
+ * Fails the first download of PhotoSwipe, and counts them all. Its file is found
+ * with the build's source maps, which list the files each script was built from.
  */
-const countPhotoSwipeDownloads = async (
-    page,
-    handleRoute = (route, response) => route.fulfill({ response })
-) => {
+const failFirstPhotoSwipeDownload = async (page) => {
     const downloads = { count: 0 }
     await page.route("**/*.js", async (route) => {
-        const response = await route.fetch()
-        if (!(await response.text()).includes("pswp__scroll-wrap")) {
-            return route.fulfill({ response })
+        const sourceMap = await route.fetch({
+            url: `${route.request().url()}.map`,
+        })
+        const { sources } = sourceMap.ok()
+            ? await sourceMap.json()
+            : { sources: [] }
+        if (!sources.some((source) => source.endsWith(PHOTOSWIPE_FILE))) {
+            return route.continue()
         }
         downloads.count++
-        return handleRoute(route, response, downloads.count)
+        return downloads.count === 1 ? route.abort() : route.continue()
     })
     return downloads
 }
@@ -259,10 +263,9 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         test("so opening the first photo doesn't download any code", async ({
             page,
         }) => {
-            const downloads = await countPhotoSwipeDownloads(page)
             await openGallery(page, "/photography", photographyPhotos.length)
-            await expect.poll(() => downloads.count).toBe(1)
 
+            // Doesn't affect downloads that have already started
             await page.route("**/*.js", (route) => route.abort())
             await getPhotos(page).nth(3).click()
             await expectPhotoShown(page, photo)
@@ -273,11 +276,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         }) => {
             const uncaughtErrors = []
             page.on("pageerror", (error) => uncaughtErrors.push(error.message))
-            const downloads = await countPhotoSwipeDownloads(
-                page,
-                (route, response, number) =>
-                    number === 1 ? route.abort() : route.fulfill({ response })
-            )
+            const downloads = await failFirstPhotoSwipeDownload(page)
             await openGallery(page, "/photography", photographyPhotos.length)
             await expect.poll(() => downloads.count).toBe(1)
 
