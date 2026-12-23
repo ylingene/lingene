@@ -145,9 +145,19 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         test(`${title} stays tidy when the window is resized`, async ({
             page,
         }) => {
+            // Log errors that Chromium only reports to the page itself, such as
+            // ResizeObserver errors, so they're collected too
+            await page.addInitScript(() => {
+                window.addEventListener("error", (e) =>
+                    console.error(e.message)
+                )
+            })
+            const errors = collectErrors(page, { ignorePhotoDownloads: true })
+
             await resizeTo(page, WIDTHS[0])
             await openGallery(page, path, photos.length)
             await expectTidyRows(page, WIDTHS[0], photos.length)
+            expect(errors, "errors while loading").toEqual([])
             const initialRowLengths = await getRowLengths(page)
 
             for (const width of WIDTHS) {
@@ -155,6 +165,7 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
                     await expectNoCropping(page)
+                    expect(errors, "errors after resizing").toEqual([])
                 })
             }
 
@@ -181,29 +192,3 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         await expectNoCropping(page)
     })
 })
-
-/**
- * The gallery measures its own width, then changes size when its photos are
- * added. If both happen in the same frame, browsers report a ResizeObserver
- * error. Photo downloads aren't blocked here because that logs errors too.
- */
-test(
-    "loading and resizing a gallery causes no errors",
-    { tag: "@webkit" },
-    async ({ page }) => {
-        // Chromium only reports ResizeObserver errors to the page itself
-        await page.addInitScript(() => {
-            window.addEventListener("error", (e) => console.error(e.message))
-        })
-        const errors = collectErrors(page)
-
-        await openGallery(page, "/photography", photographyPhotos.length)
-        expect(errors, "while loading").toEqual([])
-
-        for (const width of WIDTHS) {
-            await resizeTo(page, width)
-            await expectTidyRows(page, width, photographyPhotos.length)
-            expect(errors, `at ${width}px wide`).toEqual([])
-        }
-    }
-)

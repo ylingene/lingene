@@ -92,14 +92,21 @@ export const getLightbox = (page) => page.getByRole("dialog")
 /**
  * Collects errors from the moment it's called. To check only the lightbox, call
  * it right before opening it, so errors from loading the page aren't included.
+ *
+ * Use ignorePhotoDownloads with blockPhotoDownloads, because browsers can log an
+ * error for each blocked photo.
  */
-export const collectErrors = (page) => {
+export const collectErrors = (page, { ignorePhotoDownloads = false } = {}) => {
+    const isPhotoDownload = (message) =>
+        message.text().startsWith("Failed to load resource") &&
+        message.location().url.endsWith(".jpg")
+
     const errors = []
     page.on("pageerror", (error) => errors.push(error.message))
     page.on("console", (message) => {
-        if (message.type() === "error") {
-            errors.push(message.text())
-        }
+        if (message.type() !== "error") return
+        if (ignorePhotoDownloads && isPhotoDownload(message)) return
+        errors.push(message.text())
     })
     return errors
 }
