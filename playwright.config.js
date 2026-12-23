@@ -1,24 +1,6 @@
-import fs from "fs"
-import os from "os"
-import path from "path"
 import { defineConfig } from "@playwright/test"
 
 const URL = "http://localhost:9000"
-
-/**
- * On macOS 27, Playwright's Firefox hangs at launch because it looks in the
- * real Firefox's protected settings folder. Point it at an empty folder instead.
- * Remove this once Playwright ships Firefox 158 or later.
- * https://github.com/microsoft/playwright/issues/42768
- */
-const getFirefoxLaunchOptions = () => {
-    if (process.platform !== "darwin") {
-        return {}
-    }
-    const home = path.join(os.tmpdir(), "playwright-firefox-home")
-    fs.mkdirSync(home, { recursive: true })
-    return { env: { ...process.env, CFFIXED_USER_HOME: home } }
-}
 
 export default defineConfig({
     testDir: "./e2e",
@@ -46,10 +28,7 @@ export default defineConfig({
         {
             name: "firefox",
             grep: /@firefox/,
-            use: {
-                browserName: "firefox",
-                launchOptions: getFirefoxLaunchOptions(),
-            },
+            use: { browserName: "firefox" },
         },
     ],
     webServer: {
