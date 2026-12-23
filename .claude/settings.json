@@ -8,5 +8,18 @@
             "Bash(yarn test* -u*)",
             "Edit(/e2e/screenshots/**)"
         ]
+    },
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "cd \"$CLAUDE_PROJECT_DIR\" && jq -r --arg root \"$PWD/\" '.tool_input.file_path // empty | select(startswith($root) and test(\"[.](js|jsx|json|md|css|scss)$\"))' | while IFS= read -r f; do npx --no-install prettier --write \"$f\"; done"
+                    }
+                ]
+            }
+        ]
     }
 }
