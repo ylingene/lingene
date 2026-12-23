@@ -1,0 +1,38 @@
+#!/bin/sh
+# Checks that CI has a photo cache, so that a pull request run doesn't stop
+# because it's missing. If it is, starts the "Keep photos" workflow to fill it and
+# waits. Never blocks a push: test.yml protects the Git LFS download allowance.
+
+workflow=keep-photos.yml
+
+skip() {
+    echo "photo check: $1. Pushing anyway." >&2
+    exit 0
+}
+
+command -v gh >/dev/null 2>&1 || skip "couldn't look for CI's photo cache, gh isn't installed"
+
+caches=$(gh cache list --key photos- --ref refs/heads/master --json key --jq length 2>/dev/null) ||
+    skip "couldn't look for CI's photo cache, gh is signed out or can't reach GitHub"
+[ "$caches" = 0 ] || exit 0
+
+state=$(gh workflow list --all --json path,state \
+    --jq ".[] | select(.path == \".github/workflows/$workflow\") | .state" 2>/dev/null) ||
+    skip "CI has no photo cache, and couldn't check whether $workflow can fill it"
+case $state in
+active) ;;
+disabled_inactivity)
+    # GitHub does this after 60 days without activity in the repository
+    gh workflow enable "$workflow" >&2 || skip "CI has no photo cache, and $workflow couldn't be turned back on"
+    ;;
+"") skip "CI has no photo cache, and $workflow isn't on master" ;;
+*) skip "CI has no photo cache, and $workflow is turned off" ;;
+esac
+
+echo "photo check: CI has no photo cache. Filling it again, which takes a minute or two." >&2
+# Prints the address of the run, which ends in its ID
+run=$(gh workflow run "$workflow" --ref master 2>/dev/null | grep -Eo 'runs/[0-9]+' | cut -d / -f 2)
+[ -n "$run" ] || skip "couldn't start $workflow"
+gh run watch "$run" --exit-status --compact --interval 10 >/dev/null 2>&1 ||
+    skip "$workflow didn't finish, see 'gh run view $run'"
+echo "photo check: The photo cache is ready." >&2

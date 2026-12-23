@@ -84,10 +84,10 @@ jobs:
               env:
                   SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js') }}
               run: |
-                  hash=$(git lfs ls-files --long | cut -d ' ' -f 1 | sort | sha256sum | cut -d ' ' -f 1)
+                  key=$(scripts/photos-key.sh)
                   {
-                      echo "key=photos-$hash"
-                      echo "build-key=build-$SETUP-$hash"
+                      echo "key=$key"
+                      echo "build-key=build-$SETUP-${key#photos-}"
                       echo "build-key-prefix=build-$SETUP-"
                   } >> "$GITHUB_OUTPUT"
 
@@ -99,6 +99,14 @@ jobs:
                   key: ${{ steps.photos.outputs.key }}
                   # Without an exact match, start from the most recent save
                   restore-keys: photos-
+
+            # Pull requests can't fill the cache for later runs, so without it each
+            # push would download every photo from Git LFS
+            - name: Stop if there's no photo cache
+              if: github.event_name == 'pull_request' && steps.saved-photos.outputs.cache-matched-key == ''
+              run: |
+                  echo "::error::There's no photo cache, so this run would download every photo from Git LFS. Run the 'Keep photos' workflow on master, then re-run this one."
+                  exit 1
 
             - name: Download missing photos
               run: |
