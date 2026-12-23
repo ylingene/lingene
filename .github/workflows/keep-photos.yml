@@ -33,7 +33,8 @@ jobs:
               with:
                   # Must match the path in test.yml, or nothing is found
                   path: .git/lfs
-                  # Never an exact match. Any photo cache will do.
+                  # "photos-any" is a placeholder, because a key is required. The line below it
+                  # finds the newest cache starting with "photos-", whichever photos it holds.
                   key: photos-any
                   restore-keys: photos-
                   lookup-only: true
