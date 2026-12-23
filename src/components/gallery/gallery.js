@@ -1,6 +1,6 @@
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
-import React, { useEffect, useMemo, useRef } from "react"
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
 import { useResizeObserver } from "use-resize-observer"
 import initializeLightbox, {
@@ -160,8 +160,9 @@ const Gallery = ({ fluidImages }) => {
     }, [])
 
     // Filtering can remove a hovered link without a pointerleave event, leaving a
-    // timer with an outdated index. Also runs on unmount.
-    useEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
+    // timer with an outdated index. Also runs on unmount. A layout effect, because
+    // a normal one can run just after the link is gone, when it may be too late.
+    useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
     const warm = (i) => warmImage(lightboxRef.current, i)
     const handlePointerEnter = (e, i) => {
