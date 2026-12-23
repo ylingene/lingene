@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import {
     blockPhotoDownloads,
     breakpoints,
+    collectErrors,
     collections,
     getPhotos,
     nostalgia,
@@ -144,9 +145,19 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         test(`${title} stays tidy when the window is resized`, async ({
             page,
         }) => {
+            // Log errors that Chromium only reports to the page itself, such as
+            // ResizeObserver errors, so they're collected too
+            await page.addInitScript(() => {
+                window.addEventListener("error", (e) =>
+                    console.error(e.message)
+                )
+            })
+            const errors = collectErrors(page, { ignorePhotoDownloads: true })
+
             await resizeTo(page, WIDTHS[0])
             await openGallery(page, path, photos.length)
             await expectTidyRows(page, WIDTHS[0], photos.length)
+            expect(errors, "errors while loading").toEqual([])
             const initialRowLengths = await getRowLengths(page)
 
             for (const width of WIDTHS) {
@@ -154,6 +165,7 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
                     await expectNoCropping(page)
+                    expect(errors, "errors after resizing").toEqual([])
                 })
             }
 
