@@ -90,8 +90,8 @@ export const blockPhotoDownloads = (page) =>
 export const getLightbox = (page) => page.getByRole("dialog")
 
 /**
- * Collects errors from the moment it's called. Call it right before opening the
- * lightbox: errors from loading the page aren't covered here.
+ * Collects errors from the moment it's called. To check only the lightbox, call
+ * it right before opening it, so errors from loading the page aren't included.
  */
 export const collectErrors = (page) => {
     const errors = []

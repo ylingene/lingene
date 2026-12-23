@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import {
     blockPhotoDownloads,
     breakpoints,
+    collectErrors,
     collections,
     getPhotos,
     nostalgia,
@@ -180,3 +181,29 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         await expectNoCropping(page)
     })
 })
+
+/**
+ * The gallery measures its own width, then changes size when its photos are
+ * added. If both happen in the same frame, browsers report a ResizeObserver
+ * error. Photo downloads aren't blocked here because that logs errors too.
+ */
+test(
+    "loading and resizing a gallery causes no errors",
+    { tag: "@webkit" },
+    async ({ page }) => {
+        // Chromium only reports ResizeObserver errors to the page itself
+        await page.addInitScript(() => {
+            window.addEventListener("error", (e) => console.error(e.message))
+        })
+        const errors = collectErrors(page)
+
+        await openGallery(page, "/photography", photographyPhotos.length)
+        expect(errors, "while loading").toEqual([])
+
+        for (const width of WIDTHS) {
+            await resizeTo(page, width)
+            await expectTidyRows(page, width, photographyPhotos.length)
+            expect(errors, `at ${width}px wide`).toEqual([])
+        }
+    }
+)
