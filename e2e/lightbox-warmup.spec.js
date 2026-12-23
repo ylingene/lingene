@@ -12,9 +12,9 @@ import {
 } from "./helpers"
 
 /**
- * Hovering, touching or focusing a photo loads and decodes the file the lightbox
- * would show, so it opens without a delay. These tests check that the right file
- * is prepared at the right time, not how fast the lightbox opens.
+ * Hovering, touching or focusing a photo loads the file the lightbox would show,
+ * so it opens without a delay. These tests check that the right file is prepared
+ * at the right time, not how fast the lightbox opens.
  */
 
 // Repeated from the site on purpose: changing the delay there should fail here
@@ -24,28 +24,24 @@ const findPhoto = (name) =>
     photographyPhotos.findIndex(({ fileName }) => fileName === `${name}.jpg`)
 
 /**
- * Records the images the warm-up decodes. Gatsby also decodes each thumbnail,
- * but from an image without a srcset, so those are left out.
+ * Records the images the warm-up loads. Only lightbox images have their srcset
+ * property set. The thumbnails' are set as attributes.
  *
- * PhotoSwipe decodes images itself when it opens, and clicking a photo focuses
+ * Opening the lightbox loads images the same way, and clicking a photo focuses
  * it, so tests must read this before clicking.
  */
 const recordWarmUps = (page) =>
     page.addInitScript(() => {
         window.warmUps = []
-        const { decode } = HTMLImageElement.prototype
-        HTMLImageElement.prototype.decode = function () {
-            const result = decode.call(this)
-            if (this.srcset) {
-                const warmUp = { image: this, decoded: false }
-                window.warmUps.push(warmUp)
-                result.then(
-                    () => (warmUp.decoded = true),
-                    () => {}
-                )
-            }
-            return result
-        }
+        const { prototype } = HTMLImageElement
+        const srcset = Object.getOwnPropertyDescriptor(prototype, "srcset")
+        Object.defineProperty(prototype, "srcset", {
+            ...srcset,
+            set(value) {
+                srcset.set.call(this, value)
+                window.warmUps.push(this)
+            },
+        })
     })
 
 const getWarmUpCount = (page) => page.evaluate(() => window.warmUps.length)
@@ -58,18 +54,17 @@ const getWarmedFile = async (page, { fileName }, list = "warmUps") => {
     const getWarmUps = () =>
         page.evaluate(
             (list) =>
-                window[list].map(({ image, decoded }) => ({
-                    file: image.complete ? image.currentSrc : "loading",
-                    decoded,
-                })),
+                window[list].map((image) =>
+                    image.complete && image.naturalWidth
+                        ? image.currentSrc
+                        : "loading"
+                ),
             list
         )
     await expect
         .poll(getWarmUps)
-        .toEqual([
-            { file: expect.stringContaining(`/${fileName}`), decoded: true },
-        ])
-    return (await getWarmUps())[0].file
+        .toEqual([expect.stringContaining(`/${fileName}`)])
+    return (await getWarmUps())[0]
 }
 
 const getShownFile = async (page, photo) => {
@@ -185,6 +180,54 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         await getWarmedFile(page, photo)
         expect(await thumbnail.evaluate((img) => img.complete)).toBe(false)
         expect(errors).toEqual([])
+    })
+
+    // Safari can draw a thumbnail blank while the same file is being decoded
+    test("hovering doesn't decode the photo", async ({ page }) => {
+        await page.addInitScript(() => {
+            window.decodeCount = 0
+            const { decode } = HTMLImageElement.prototype
+            HTMLImageElement.prototype.decode = function () {
+                // Gatsby decodes thumbnails from an image without a srcset
+                if (this.srcset) {
+                    window.decodeCount++
+                }
+                return decode.call(this)
+            }
+        })
+        await openPhotography(page)
+        await getPhotos(page).nth(3).hover()
+        await getWarmedFile(page, photographyPhotos[3])
+        expect(await page.evaluate(() => window.decodeCount)).toBe(0)
+    })
+
+    test.describe("the opened photo isn't blank while it's decoded", () => {
+        test("because it's added without waiting", async ({ page }) => {
+            // Leave every lightbox decode unfinished
+            await page.addInitScript(() => {
+                const { decode } = HTMLImageElement.prototype
+                HTMLImageElement.prototype.decode = function () {
+                    return this.srcset
+                        ? new Promise(() => {})
+                        : decode.call(this)
+                }
+            })
+            await openPhotography(page)
+            await getPhotos(page).nth(3).hover()
+            await getWarmedFile(page, photographyPhotos[3])
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photographyPhotos[3])
+        })
+
+        test("because it's decoded while it's drawn", async ({ page }) => {
+            await openPhotography(page)
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photographyPhotos[3])
+            await expect(getLightbox(page).getByRole("img")).toHaveAttribute(
+                "decoding",
+                "sync"
+            )
+        })
     })
 
     test.describe("timing", () => {
