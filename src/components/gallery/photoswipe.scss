@@ -9,13 +9,19 @@
 **/
 
 .pswp {
-    --pswp-placeholder-bg: white;  // override default black placeholder color
+    --pswp-placeholder-bg: white; // override default black placeholder color
 
-    .pswp__bg { background: $white;}
+    .pswp__bg {
+        background: $white;
+    }
 
-    .pswp__icn { fill: $black; }
+    .pswp__icn {
+        fill: $black;
+    }
 
-    .pswp__icn-shadow { display: none; }
+    .pswp__icn-shadow {
+        display: none;
+    }
 }
 
 .pswp__button--arrow .pswp__icn {
@@ -24,5 +30,5 @@
 }
 
 .pswp__img {
-    cursor: pointer !important;  // override zoom cursor
+    cursor: pointer !important; // override zoom cursor
 }

@@ -11,23 +11,21 @@ import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
 const Seo = ({ description, keywords, lang, meta, metaImage, title }) => {
-    const { site } = useStaticQuery(
-        graphql`
-            query {
-                site {
-                    siteMetadata {
-                        title
-                        description
-                        author {
-                            name
-                        }
-                        keywords
-                        siteUrl
+    const { site } = useStaticQuery(graphql`
+        query {
+            site {
+                siteMetadata {
+                    title
+                    description
+                    author {
+                        name
                     }
+                    keywords
+                    siteUrl
                 }
             }
-        `
-    )
+        }
+    `)
 
     // Collapse whitespace so hard-wrapped markdown excerpts don't carry literal
     // newlines into meta tags
