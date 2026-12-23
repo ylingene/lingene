@@ -43,7 +43,7 @@ $large-height: 12px;
 .navigationDots {
     display: flex;
 
-    &>* {
+    & > * {
         margin: 0 2px;
     }
 }

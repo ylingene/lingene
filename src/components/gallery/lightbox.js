@@ -121,7 +121,7 @@ const initializeLightbox = () => {
 
         // create most broadly compatible html for webp & avif images
         content.pictureElement = document.createElement("picture")
-        
+
         // const sourceAvif = document.createElement("source")
         // sourceAvif.srcset = content.data.avifSrc
         // sourceAvif.type = "image/avif"
@@ -169,10 +169,10 @@ const initializeLightbox = () => {
              * when using compatible webp html, pswp often doesn't display image correctly due
              * to the image width not being set. For these cases, use the sizes attribute that
              * is the appropriately sized width to be displayed. See updateSrcsetSizes method:
-             * 
+             *
              * https://github.com/dimsemenov/PhotoSwipe/blob/beb4810b17e90b8b01a8331974b4c66169cd23a5/src/js/slide/content.js#L304-L310
              * issue: https://github.com/dimsemenov/PhotoSwipe/issues/2005
-             * 
+             *
              * update 2024/01/02: a workaround "fix" was merged in but it introduces constant
              * flickering of images even though they've been loaded
              * PR: https://github.com/dimsemenov/PhotoSwipe/pull/2024
@@ -189,13 +189,13 @@ const initializeLightbox = () => {
     // for next/prev navigation with <picture>
     // by default PhotoSwipe removes <img>,
     // but we want to remove <picture>
-    lightbox.on('contentRemove', (e) => {
-        const { content } = e;
+    lightbox.on("contentRemove", (e) => {
+        const { content } = e
         if (content.pictureElement && content.pictureElement.parentNode) {
-            e.preventDefault();
-            content.pictureElement.remove();
+            e.preventDefault()
+            content.pictureElement.remove()
         }
-    });
+    })
 
     // managing the lightbox
     lightbox.init()

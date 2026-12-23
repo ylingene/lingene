@@ -9,7 +9,9 @@ $mobile-nav-height: 60px;
     border-bottom: 2px solid rgba($blue, 0);
     font-weight: 700;
     padding-bottom: 1px;
-    transition: color $transition-time linear, border-color $transition-time-fast linear;
+    transition:
+        color $transition-time linear,
+        border-color $transition-time-fast linear;
 }
 
 .icon {
@@ -36,7 +38,9 @@ $mobile-nav-height: 60px;
     padding-top: $space-med;
     pointer-events: none;
     position: absolute;
-    transition: opacity $transition-time-fast linear, visibility $transition-time-fast linear;
+    transition:
+        opacity $transition-time-fast linear,
+        visibility $transition-time-fast linear;
     visibility: hidden;
     z-index: 1;
 }
@@ -140,7 +144,7 @@ $mobile-nav-height: 60px;
 .navigationSubLinks {
     background-color: $white;
     border-radius: 4px;
-    box-shadow: 0 2px 20px 0 rgba($black, .1);
+    box-shadow: 0 2px 20px 0 rgba($black, 0.1);
     padding: 8px $space;
 }
 

@@ -5,27 +5,25 @@ exports.createPages = async ({ graphql, actions }) => {
     const { createPage } = actions
 
     const collection = path.resolve(`./src/templates/collection-post.js`)
-    const result = await graphql(
-        `
-            {
-                allMarkdownRemark(
-                    sort: { fields: [frontmatter___date], order: DESC }
-                    limit: 1000
-                ) {
-                    edges {
-                        node {
-                            fields {
-                                slug
-                            }
-                            frontmatter {
-                                title
-                            }
+    const result = await graphql(`
+        {
+            allMarkdownRemark(
+                sort: { fields: [frontmatter___date], order: DESC }
+                limit: 1000
+            ) {
+                edges {
+                    node {
+                        fields {
+                            slug
+                        }
+                        frontmatter {
+                            title
                         }
                     }
                 }
             }
-        `
-    )
+        }
+    `)
 
     if (result.errors) {
         throw result.errors

@@ -50,8 +50,10 @@ const AboutMe = () => (
         </header>
         <p>I'm an engineer and an artist.</p>
         <p>
-            I'm currently a staff software engineer at Patreon in San Francisco, CA and was previously at Affirm.
-            I graduated with a B.S.E. in Computer Science and Engineering from the University of Michigan in 2018.
+            I'm currently a staff software engineer at Patreon in San Francisco,
+            CA and was previously at Affirm. I graduated with a B.S.E. in
+            Computer Science and Engineering from the University of Michigan in
+            2018.
         </p>
         <p>
             As an artist, I'm drawn to environments and nature. I capture them

@@ -1,5 +1,5 @@
 @import "../../styles/colors";
-@import '../../styles/variables';
+@import "../../styles/variables";
 
 $picture-offset: 30px;
 
@@ -43,7 +43,7 @@ $picture-offset: 30px;
     align-items: center;
     display: flex;
 
-    &:hover>.dot {
+    &:hover > .dot {
         opacity: 1;
     }
 }
@@ -52,7 +52,7 @@ $picture-offset: 30px;
     align-items: center;
     display: flex;
 
-    &:hover>.dot {
+    &:hover > .dot {
         opacity: 1;
     }
 }
@@ -61,7 +61,7 @@ $picture-offset: 30px;
     display: inline-flex;
     flex-direction: column;
 
-    &>* {
+    & > * {
         margin-bottom: $space-small;
 
         &:last-child {

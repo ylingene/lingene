@@ -49,12 +49,14 @@ const cx = classNames.bind({
  * @param {string} path - the path the link is navigating to
  * @returns object containing the className to apply to the link component
  */
-const isActive = (baseStyles, allStyles, path) => ({ isCurrent, location }) => {
-    const isPartiallyActive = location.pathname === `${path}/`
-    const appliedStyles =
-        isCurrent || isPartiallyActive ? allStyles : baseStyles
-    return { className: appliedStyles }
-}
+const isActive =
+    (baseStyles, allStyles, path) =>
+    ({ isCurrent, location }) => {
+        const isPartiallyActive = location.pathname === `${path}/`
+        const appliedStyles =
+            isCurrent || isPartiallyActive ? allStyles : baseStyles
+        return { className: appliedStyles }
+    }
 
 const NavLink = ({
     children,
