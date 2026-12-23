@@ -28,10 +28,10 @@ Keep the reply short; only include the one-time setup if they haven't done it.
 
 ## 2. URLs to open on the iPhone (same Wi-Fi as the Mac)
 
--   Home: `http://<ip>:8000/`
--   Largest gallery, best for stress tests (212 images): `http://<ip>:8000/photography/collections/as-seasons-go`
--   Photography gallery with filters: `http://<ip>:8000/photography/`
--   Other collections: `http://<ip>:8000/photography/collections/<folder name in content/collections/>`
+- Home: `http://<ip>:8000/`
+- Largest gallery, best for stress tests (212 images): `http://<ip>:8000/photography/collections/as-seasons-go`
+- Photography gallery with filters: `http://<ip>:8000/photography/`
+- Other collections: `http://<ip>:8000/photography/collections/<folder name in content/collections/>`
 
 Use **Safari** on the iPhone for inspection. Chrome on iOS uses the same WebKit engine, so a crash
 usually reproduces there too, but Safari is the easiest to connect to the inspector.
@@ -63,19 +63,19 @@ Afterwards it can also show up over Wi-Fi.
 **Timelines tab:** click Edit next to the instrument list and enable **Memory**, **CPU**,
 **Layout & Rendering** and **JavaScript & Events**. Press record (●), reproduce, then stop.
 
--   _Memory_: the JavaScript, Page and Layers rows. **Caveat learned on this site:** GPU layer and
-    tile memory, and decoded images, mostly do NOT show here; Images and Layers can read ~0 while
-    the page is actually being killed for memory. A flat Memory graph does not rule out a memory crash.
--   _Layout & Rendering_: many Layout/Composite events during a pinch mean the page is relaying out
-    as you zoom (the old `window.innerWidth` bug looked like this).
--   _JavaScript & Events_: repeated `resize` handlers and React renders during a gesture.
+- _Memory_: the JavaScript, Page and Layers rows. **Caveat learned on this site:** GPU layer and
+  tile memory, and decoded images, mostly do NOT show here; Images and Layers can read ~0 while
+  the page is actually being killed for memory. A flat Memory graph does not rule out a memory crash.
+- _Layout & Rendering_: many Layout/Composite events during a pinch mean the page is relaying out
+  as you zoom (the old `window.innerWidth` bug looked like this).
+- _JavaScript & Events_: repeated `resize` handlers and React renders during a gesture.
 
 **Layers tab** (this is where the gallery crash showed up):
 
--   Lists every composited layer with its size and memory, plus why it was composited.
--   A gallery with a layer per photo (reason: `transform: translateZ(0)` / `will-change`) is the
-    red flag. Each one is re-rasterized at the zoom scale, so memory grows with zoom².
--   After the fix there should be only a few layers, not one per image.
+- Lists every composited layer with its size and memory, plus why it was composited.
+- A gallery with a layer per photo (reason: `transform: translateZ(0)` / `will-change`) is the
+  red flag. Each one is re-rasterized at the zoom scale, so memory grows with zoom².
+- After the fix there should be only a few layers, not one per image.
 
 **Console tab:** errors, and any temporary `console.log` you add to the code.
 
@@ -83,12 +83,12 @@ Afterwards it can also show up over Wi-Fi.
 
 **Reading the result:**
 
--   Reload or "A problem repeatedly occurred", and many layers → GPU layer memory. The
-    `[data-main-image]` override in `src/components/gallery/style.scss` must stay.
--   Reload with few layers but very large images in Network → image decode memory; see
-    `.claude/notes/gallery-fix-b-image-memory.md` in the project.
--   No reload, but layout jumps while zooming → breakpoint or resize logic; the breakpoints must use
-    `useMediaQuery`, never `window.innerWidth`.
+- Reload or "A problem repeatedly occurred", and many layers → GPU layer memory. The
+  `[data-main-image]` override in `src/components/gallery/style.scss` must stay.
+- Reload with few layers but very large images in Network → image decode memory; see
+  `.claude/notes/gallery-fix-b-image-memory.md` in the project.
+- No reload, but layout jumps while zooming → breakpoint or resize logic; the breakpoints must use
+  `useMediaQuery`, never `window.innerWidth`.
 
 ## 6. Quick A/B without editing code
 

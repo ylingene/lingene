@@ -14,23 +14,23 @@ X first") — do those before running the script.
 
 ## Repo context
 
--   Galleries: `content/galleries/<name>.yaml`. Each entry is
+- Galleries: `content/galleries/<name>.yaml`. Each entry is
     ```yaml
     - image: ../images/photography/<folder>/<prefix>-<n>[-suffix].jpg
       alt: Alt text
     ```
     (some galleries add `type:`). Comment lines like `# Nagasaki` are **section headers** — keep them.
     A commented-out entry looks like `# - image: …` followed by `#   alt: …`.
--   Images: `content/images/photography/<folder>/`. Files outside the gallery's numbered pattern
-    (e.g. `shimanami-kaido-sakura.jpg`, used as a collection hero) are not part of the numbered set:
-    never rename or delete them.
--   Naming style varies per gallery and must be preserved: `japan-001.jpg` (3-digit padding),
-    `japan-1.jpg` (no padding), `taiwan-001-taipei-101-sunset.jpg` (descriptive suffix travels with
-    the image when it's renumbered).
--   Images are referenced outside their gallery: `content/collections/*/index.md` (`hero:`),
-    `content/galleries/photography.yaml` (reuses images from other galleries), and `src/` (e.g.
-    `src/pages/404.js`). The script updates these.
--   File names must stay unique — the image id is used as a React key.
+- Images: `content/images/photography/<folder>/`. Files outside the gallery's numbered pattern
+  (e.g. `shimanami-kaido-sakura.jpg`, used as a collection hero) are not part of the numbered set:
+  never rename or delete them.
+- Naming style varies per gallery and must be preserved: `japan-001.jpg` (3-digit padding),
+  `japan-1.jpg` (no padding), `taiwan-001-taipei-101-sunset.jpg` (descriptive suffix travels with
+  the image when it's renumbered).
+- Images are referenced outside their gallery: `content/collections/*/index.md` (`hero:`),
+  `content/galleries/photography.yaml` (reuses images from other galleries), and `src/` (e.g.
+  `src/pages/404.js`). The script updates these.
+- File names must stay unique — the image id is used as a React key.
 
 ## Steps
 
