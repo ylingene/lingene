@@ -1,4 +1,4 @@
-import { GatsbyImage, getImage } from "gatsby-plugin-image"
+import { GatsbyImage, getImage, getSrc } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
@@ -29,6 +29,9 @@ const GALLERY_CONFIG = {
 // Breakpoint queries matching the stylesheet media queries (see _variables.scss)
 const MOBILE_SMALL_QUERY = `(max-width: ${screen_mobile_small}px)`
 const DESKTOP_QUERY = `(min-width: ${screen_desktop}px)`
+
+// The src of each photo that has loaded
+const loadedPhotos = new Set()
 
 /**
  * Returns mobile image sizes by using the galleryWidth as the image width
@@ -94,13 +97,14 @@ const getImageLayout = (galleryWidth, isMobileSmall, images) => {
  * breakpoint
  * @param {int} i - index of the photo in the gallery. Used to determine whether
  * to eager load the image or not.
+ * @param {boolean} hasLoaded - whether the photo has loaded before
  * @returns string "eager" or "lazy" denoting to eager or lazy loading the image
  */
-const getImageLoadBehavior = (isDesktop, i) => {
+const getImageLoadBehavior = (isDesktop, i, hasLoaded) => {
     // Eager load the first few photos depending on the screen size. Screen sizes
     // smaller than desktop will have fewer images eager loaded.
     const shouldEagerLoad = isDesktop ? i < 6 : i < 3
-    return shouldEagerLoad ? "eager" : "lazy"
+    return shouldEagerLoad || hasLoaded ? "eager" : "lazy"
 }
 
 /**
@@ -172,7 +176,15 @@ const Gallery = ({ fluidImages }) => {
     }
 
     return (
-        <div ref={containerRef} className={galleryContainer} id={GALLERY_ID}>
+        <div
+            ref={containerRef}
+            className={galleryContainer}
+            id={GALLERY_ID}
+            // GatsbyImage's onLoad also fires for photos that haven't downloaded
+            onLoadCapture={(e) =>
+                loadedPhotos.add(e.target.getAttribute("src"))
+            }
+        >
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => {
                     const { href, ...lightboxData } = getLightboxData(
@@ -201,7 +213,11 @@ const Gallery = ({ fluidImages }) => {
                             <GatsbyImage
                                 image={getImage(image)}
                                 alt={alt}
-                                loading={getImageLoadBehavior(isDesktop, i)}
+                                loading={getImageLoadBehavior(
+                                    isDesktop,
+                                    i,
+                                    loadedPhotos.has(getSrc(image))
+                                )}
                             />
                         </a>
                     )
