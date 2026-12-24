@@ -228,7 +228,7 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
         expect(empty, "frames without photos").toBe(0)
     })
 
-    test("scroll position is kept when going back and forward", async ({
+    test("scroll position is kept when going back and forward between two galleries", async ({
         page,
     }) => {
         const [newer, older] = collections
