@@ -94,8 +94,15 @@ test.describe("photos that load right away", () => {
         "photos that have loaded, when going back to a gallery",
         { tag: "@webkit" },
         async ({ page }) => {
-            // More than the 6 that always load right away
+            const eagerCount = 6
             const loadedCount = 8
+            const getLoading = () =>
+                getPhotoImages(page).evaluateAll((images) =>
+                    images.map((image) => image.loading)
+                )
+            const expectedLoading = (count) =>
+                photographyPhotos.map((_, i) => (i < count ? "eager" : "lazy"))
+
             const allowed = photographyPhotos
                 .slice(0, loadedCount)
                 .map(({ fileName }) => fileName)
@@ -113,6 +120,9 @@ test.describe("photos that load right away", () => {
                     .poll(() => image.evaluate((img) => img.naturalWidth))
                     .toBeGreaterThan(0)
             }
+            expect(await getLoading(), "before leaving").toEqual(
+                expectedLoading(eagerCount)
+            )
 
             await page.getByRole("link", { name: "About", exact: true }).click()
             await expect(page).toHaveURL("/")
@@ -122,15 +132,13 @@ test.describe("photos that load right away", () => {
                 photographyPhotos.length
             )
 
-            const images = await getPhotoImages(page).evaluateAll((images) =>
-                images.map(({ loading, decoding }) => ({ loading, decoding }))
+            expect(await getLoading(), "after going back").toEqual(
+                expectedLoading(loadedCount)
             )
-            expect(images).toEqual(
-                photographyPhotos.map((_, i) => ({
-                    loading: i < loadedCount ? "eager" : "lazy",
-                    decoding: "sync",
-                }))
+            const decoding = await getPhotoImages(page).evaluateAll((images) =>
+                images.map((image) => image.decoding)
             )
+            expect(decoding).toEqual(photographyPhotos.map(() => "sync"))
         }
     )
 })

@@ -166,9 +166,9 @@ const Gallery = ({ fluidImages }) => {
     // a normal one can run just after the link is gone, when it may be too late.
     useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
-    // Makes the browser decode photos before drawing them. GatsbyImage sets them to
-    // decode separately, so they can be blank for a moment when going back to a
-    // gallery. A layout effect, so it's set before the photos are first drawn.
+    // Makes the browser wait for photos to be decoded before drawing the page.
+    // By default, GatsbyImage doesn't wait, so photos can be blank for a moment when
+    // going back to a gallery. This has to be a layout effect to run before that draw.
     useLayoutEffect(() => {
         containerRef.current
             .querySelectorAll("[data-main-image]")
