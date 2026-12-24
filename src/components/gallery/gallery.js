@@ -2,13 +2,13 @@ import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
-import { useResizeObserver } from "use-resize-observer"
 import initializeLightbox, {
     GALLERY_ID,
     HOVER_WARM_DELAY_MS,
     getLightboxData,
     warmImage,
 } from "./lightbox"
+import { useGalleryWidth } from "./use-gallery-width"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -137,7 +137,7 @@ Widow.propTypes = {
 }
 
 const Gallery = ({ fluidImages }) => {
-    const { ref: containerRef, width } = useResizeObserver()
+    const [containerRef, width] = useGalleryWidth()
     const isMobileSmall = useMediaQuery(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 

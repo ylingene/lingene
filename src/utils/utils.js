@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useCallback, useSyncExternalStore } from "react"
 import {
     COLLECTIONS,
     ERROR,
@@ -33,22 +33,23 @@ export const getPage = (location) => {
  * fires when the query flips, not on every resize event.
  *
  * @param {string} query - media query, e.g. "(max-width: 400px)"
- * @returns {boolean|null} whether the query matches; null until mounted since
- * window is not defined during Gatsby SSR
+ * @returns {boolean|null} whether the query matches; null during Gatsby SSR and
+ * hydration
  */
 export const useMediaQuery = (query) => {
-    const [matches, setMatches] = useState(null)
-
-    useEffect(() => {
-        const mediaQueryList = window.matchMedia(query)
-        setMatches(mediaQueryList.matches)
-
-        const handleChange = (e) => setMatches(e.matches)
-        mediaQueryList.addEventListener("change", handleChange)
-        return () => mediaQueryList.removeEventListener("change", handleChange)
-    }, [query])
-
-    return matches
+    const subscribe = useCallback(
+        (onChange) => {
+            const mediaQueryList = window.matchMedia(query)
+            mediaQueryList.addEventListener("change", onChange)
+            return () => mediaQueryList.removeEventListener("change", onChange)
+        },
+        [query]
+    )
+    return useSyncExternalStore(
+        subscribe,
+        () => window.matchMedia(query).matches,
+        () => null
+    )
 }
 
 /**

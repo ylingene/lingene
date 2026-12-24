@@ -11104,11 +11104,6 @@ url-loader@^4.1.1:
     mime-types "^2.1.27"
     schema-utils "^3.0.0"
 
-use-resize-observer@^10.0.0:
-  version "10.0.0"
-  resolved "https://registry.yarnpkg.com/use-resize-observer/-/use-resize-observer-10.0.0.tgz#ba695a51f40ca9faecffe550ba2f8ec49f38e2cb"
-  integrity sha512-bR6D9uOoNB51isaK3yFs12+0Ue81jwHawsvdIyOIq5o+4ekmHn4U207IlBf3zc0fLHckhXLQtFl8moEOKcGGAQ==
-
 util-deprecate@^1.0.1, util-deprecate@^1.0.2:
   version "1.0.2"
   resolved "https://registry.yarnpkg.com/util-deprecate/-/util-deprecate-1.0.2.tgz#450d4dc9fa70de732762fbd2d4a28981419a0ccf"
