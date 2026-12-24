@@ -7,7 +7,8 @@
             "Bash(*playwright test* -u*)",
             "Bash(yarn test* -u*)",
             "Edit(/e2e/screenshots/**)"
-        ]
+        ],
+        "deny": ["Read(**/yarn.lock)", "Edit(**/yarn.lock)"]
     },
     "hooks": {
         "PostToolUse": [
