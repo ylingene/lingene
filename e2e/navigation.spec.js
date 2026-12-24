@@ -181,6 +181,19 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
             await nextFrame()
         })
 
+    const scrollTo = async (page, position) => {
+        await page.evaluate((y) => window.scrollTo(0, y), position)
+        await waitForFrames(page)
+    }
+
+    const expectScrollPosition = (page, position) =>
+        expect
+            .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+            .toBe(position)
+
+    // Playwright's click() would scroll to the link first
+    const clickWithoutScrolling = (link) => link.evaluate((el) => el.click())
+
     test("photos don't flash when going back and forward", async ({ page }) => {
         const [newer, older] = collections
 
@@ -219,31 +232,67 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
         page,
     }) => {
         const [newer, older] = collections
-        const scrollTo = async (position) => {
-            await page.evaluate((y) => window.scrollTo(0, y), position)
-            await waitForFrames(page)
-        }
-        const expectScrollPosition = (position) =>
-            expect
-                .poll(() => page.evaluate(() => Math.round(window.scrollY)))
-                .toBe(position)
 
         await openGallery(page, newer.path, newer.photos.length)
-        await scrollTo(1500)
-        // Playwright's click() would scroll to the link first
-        await getLink(page, `← ${older.title}`).evaluate((link) => link.click())
+        await scrollTo(page, 1500)
+        await clickWithoutScrolling(getLink(page, `← ${older.title}`))
         await expectGallery(page, older)
-        await expectScrollPosition(0)
-        await scrollTo(900)
+        await expectScrollPosition(page, 0)
+        await scrollTo(page, 900)
+
+        // Every scroll position each gallery is shown at, to catch brief jumps
+        await page.evaluate(() => {
+            window.scrollPositions = {}
+            const checkFrame = () => {
+                const title = document.querySelector("h1")?.textContent
+                const position = Math.round(window.scrollY)
+                const positions = (window.scrollPositions[title] ??= [])
+                if (!positions.includes(position)) positions.push(position)
+                requestAnimationFrame(checkFrame)
+            }
+            requestAnimationFrame(checkFrame)
+        })
 
         // Twice, in case one gallery's position is saved for the other
         for (let i = 0; i < 2; i++) {
             await page.goBack()
             await expectGallery(page, newer)
-            await expectScrollPosition(1500)
+            await expectScrollPosition(page, 1500)
             await page.goForward()
             await expectGallery(page, older)
-            await expectScrollPosition(900)
+            await expectScrollPosition(page, 900)
+        }
+
+        await waitForFrames(page)
+        const positions = await page.evaluate(() => window.scrollPositions)
+        expect(positions, "scroll positions").toEqual({
+            [newer.title]: [1500],
+            [older.title]: [900],
+        })
+    })
+
+    test("scroll position is kept between a gallery and the collections page", async ({
+        page,
+    }) => {
+        const [collection] = collections
+
+        await openGallery(page, collection.path, collection.photos.length)
+        await scrollTo(page, 1500)
+        // In a closed menu, so it can't be found by role
+        await clickWithoutScrolling(
+            page.locator("nav a", { hasText: "Collections" }).first()
+        )
+        await expectHeading(page, "Collections")
+        await expectScrollPosition(page, 0)
+        await scrollTo(page, 600)
+
+        for (let i = 0; i < 2; i++) {
+            await page.goBack()
+            await expectGallery(page, collection)
+            await expectScrollPosition(page, 1500)
+            await page.goForward()
+            await expectHeading(page, "Collections")
+            await expectScrollPosition(page, 600)
         }
     })
 
@@ -252,9 +301,13 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
     }) => {
         const [collection] = collections
         await openGallery(page, collection.path, collection.photos.length)
-        const oldWidth = await getPhotos(page)
-            .first()
-            .evaluate((link) => Math.round(link.getBoundingClientRect().width))
+        const getPhotoWidth = () =>
+            getPhotos(page)
+                .first()
+                .evaluate((link) =>
+                    Math.round(link.getBoundingClientRect().width)
+                )
+        const oldWidth = await getPhotoWidth()
 
         // Resize while no gallery is open to measure it
         await getLink(page, "About").click()
@@ -278,8 +331,13 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
         await waitForFrames(page)
 
         const widths = await page.evaluate(() => [...window.photoWidths])
-        expect(widths, "widths of the first photo").toHaveLength(1)
-        expect(widths).not.toContain(oldWidth)
+
+        // A reload lays out the gallery without a remembered width
+        await page.reload()
+        await expectGallery(page, collection)
+        const correctWidth = await getPhotoWidth()
+        expect(correctWidth).not.toBe(oldWidth)
+        expect(widths, "widths of the first photo").toEqual([correctWidth])
     })
 })
 
