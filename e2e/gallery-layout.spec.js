@@ -191,4 +191,53 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         test.fail()
         await expectNoCropping(page)
     })
+
+    test(
+        "photos stay in their rows while the window shrinks",
+        { tag: "@firefox" },
+        async ({ page }) => {
+            const { path, photos } = largestCollection
+            await resizeTo(page, 1440)
+            await openGallery(page, path, photos.length)
+            await expectTidyRows(page, 1440, photos.length)
+
+            await page.evaluate(() => {
+                window.countRows = () => {
+                    const links = document.querySelectorAll("#pswp-gallery > a")
+                    const tops = [...links].map((link) =>
+                        Math.round(link.getBoundingClientRect().top)
+                    )
+                    return new Set(tops).size
+                }
+                window.rowCounts = []
+                const { port1, port2 } = new MessageChannel()
+                // Runs after the frame is drawn, unlike requestAnimationFrame
+                port1.onmessage = () =>
+                    window.rowCounts.push(window.countRows())
+                const onFrame = () => {
+                    port2.postMessage(null)
+                    requestAnimationFrame(onFrame)
+                }
+                requestAnimationFrame(onFrame)
+            })
+
+            let before = await page.evaluate(() => window.countRows())
+            for (let width = 1420; width >= 1280; width -= 20) {
+                await page.evaluate(() => (window.rowCounts = []))
+                await resizeTo(page, width)
+                await expectTidyRows(page, width, photos.length)
+
+                const { after, drawn } = await page.evaluate(() => ({
+                    after: window.countRows(),
+                    drawn: window.rowCounts,
+                }))
+                expect(drawn.length, "frames checked").toBeGreaterThan(0)
+                expect(
+                    Math.max(...drawn),
+                    `most rows drawn at ${width}px`
+                ).toBeLessThanOrEqual(Math.max(before, after))
+                before = after
+            }
+        }
+    )
 })
