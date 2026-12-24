@@ -89,6 +89,58 @@ test.describe("photos that load right away", () => {
                 .toEqual(expected)
         })
     })
+
+    test(
+        "photos that have loaded, when going back to a gallery",
+        { tag: "@webkit" },
+        async ({ page }) => {
+            const eagerCount = 6
+            const loadedCount = 8
+            const getLoading = () =>
+                getPhotoImages(page).evaluateAll((images) =>
+                    images.map((image) => image.loading)
+                )
+            const expectedLoading = (count) =>
+                photographyPhotos.map((_, i) => (i < count ? "eager" : "lazy"))
+
+            const allowed = photographyPhotos
+                .slice(0, loadedCount)
+                .map(({ fileName }) => fileName)
+            await page.route(/\.jpg$/, (route) =>
+                allowed.includes(route.request().url().split("/").pop())
+                    ? route.continue()
+                    : route.abort()
+            )
+
+            await openPhotography(page)
+            for (let i = 0; i < loadedCount; i++) {
+                const image = getPhotoImages(page).nth(i)
+                await image.scrollIntoViewIfNeeded()
+                await expect
+                    .poll(() => image.evaluate((img) => img.naturalWidth))
+                    .toBeGreaterThan(0)
+            }
+            expect(await getLoading(), "before leaving").toEqual(
+                expectedLoading(eagerCount)
+            )
+
+            await page.getByRole("link", { name: "About", exact: true }).click()
+            await expect(page).toHaveURL("/")
+            await expect(getPhotoImages(page)).toHaveCount(0)
+            await page.goBack()
+            await expect(getPhotoImages(page)).toHaveCount(
+                photographyPhotos.length
+            )
+
+            expect(await getLoading(), "after going back").toEqual(
+                expectedLoading(loadedCount)
+            )
+            const decoding = await getPhotoImages(page).evaluateAll((images) =>
+                images.map((image) => image.decoding)
+            )
+            expect(decoding).toEqual(photographyPhotos.map(() => "sync"))
+        }
+    )
 })
 
 test.describe("every image loads", () => {

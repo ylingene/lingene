@@ -1,4 +1,4 @@
-import { GatsbyImage, getImage } from "gatsby-plugin-image"
+import { GatsbyImage, getImage, getSrc } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
@@ -29,6 +29,8 @@ const GALLERY_CONFIG = {
 // Breakpoint queries matching the stylesheet media queries (see _variables.scss)
 const MOBILE_SMALL_QUERY = `(max-width: ${screen_mobile_small}px)`
 const DESKTOP_QUERY = `(min-width: ${screen_desktop}px)`
+
+const loadedPhotos = new Set()
 
 /**
  * Returns mobile image sizes by using the galleryWidth as the image width
@@ -94,13 +96,14 @@ const getImageLayout = (galleryWidth, isMobileSmall, images) => {
  * breakpoint
  * @param {int} i - index of the photo in the gallery. Used to determine whether
  * to eager load the image or not.
+ * @param {boolean} hasLoaded - whether the photo has loaded before
  * @returns string "eager" or "lazy" denoting to eager or lazy loading the image
  */
-const getImageLoadBehavior = (isDesktop, i) => {
+const getImageLoadBehavior = (isDesktop, i, hasLoaded) => {
     // Eager load the first few photos depending on the screen size. Screen sizes
     // smaller than desktop will have fewer images eager loaded.
     const shouldEagerLoad = isDesktop ? i < 6 : i < 3
-    return shouldEagerLoad ? "eager" : "lazy"
+    return shouldEagerLoad || hasLoaded ? "eager" : "lazy"
 }
 
 /**
@@ -163,6 +166,15 @@ const Gallery = ({ fluidImages }) => {
     // a normal one can run just after the link is gone, when it may be too late.
     useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
+    // Makes the browser wait for photos to be decoded before drawing the page.
+    // By default, GatsbyImage doesn't wait, so photos can be blank for a moment when
+    // going back to a gallery. This has to be a layout effect to run before that draw.
+    useLayoutEffect(() => {
+        containerRef.current
+            .querySelectorAll("[data-main-image]")
+            .forEach((image) => (image.decoding = "sync"))
+    }, [containerRef, galleryLayout])
+
     const warm = (i) => warmImage(lightboxRef.current, i)
     const handlePointerEnter = (e, i) => {
         // Touch warms the image immediately while mouse pointers have a short delay to
@@ -172,7 +184,14 @@ const Gallery = ({ fluidImages }) => {
     }
 
     return (
-        <div ref={containerRef} className={galleryContainer} id={GALLERY_ID}>
+        <div
+            ref={containerRef}
+            className={galleryContainer}
+            id={GALLERY_ID}
+            onLoadCapture={(e) =>
+                loadedPhotos.add(e.target.getAttribute("src"))
+            }
+        >
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => {
                     const { href, ...lightboxData } = getLightboxData(
@@ -201,7 +220,11 @@ const Gallery = ({ fluidImages }) => {
                             <GatsbyImage
                                 image={getImage(image)}
                                 alt={alt}
-                                loading={getImageLoadBehavior(isDesktop, i)}
+                                loading={getImageLoadBehavior(
+                                    isDesktop,
+                                    i,
+                                    loadedPhotos.has(getSrc(image))
+                                )}
                             />
                         </a>
                     )
