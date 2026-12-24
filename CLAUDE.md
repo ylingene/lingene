@@ -50,6 +50,15 @@ Photos are stored in Git LFS, which allows 10 GiB of downloads a month. To stay 
 - Before each push, `.githooks/pre-push` checks that the cache exists and fills it if not. If a commit warns that this check isn't set up, run `yarn install`. It needs Git 2.54 or later.
 - Never push with `--no-verify`. It also skips uploading new photos.
 
+## Installing or upgrading packages
+
+Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or script, or edit a copy and put it back.
+
+- Direct packages: use `yarn add`, `yarn upgrade` or `yarn remove`. After editing `package.json`, run `yarn install`.
+- Indirect packages: run `yarn upgrade` with no package names. It can also move direct packages within their ranges, so list those in the PR. To force one version, ask before adding `resolutions` to `package.json`.
+- Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
+- To see which version is installed, use `yarn why <package>`.
+
 ## Not covered by the tests
 
 - iPhone crashes from GPU memory or pinch-zoom. One test guards against a known cause, but passing it doesn't show that a phone copes.
