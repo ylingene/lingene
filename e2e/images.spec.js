@@ -122,13 +122,14 @@ test.describe("photos that load right away", () => {
                 photographyPhotos.length
             )
 
-            const loading = await getPhotoImages(page).evaluateAll((images) =>
-                images.map((image) => image.loading)
+            const images = await getPhotoImages(page).evaluateAll((images) =>
+                images.map(({ loading, decoding }) => ({ loading, decoding }))
             )
-            expect(loading).toEqual(
-                photographyPhotos.map((_, i) =>
-                    i < loadedCount ? "eager" : "lazy"
-                )
+            expect(images).toEqual(
+                photographyPhotos.map((_, i) => ({
+                    loading: i < loadedCount ? "eager" : "lazy",
+                    decoding: "sync",
+                }))
             )
         }
     )

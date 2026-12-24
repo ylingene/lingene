@@ -167,6 +167,14 @@ const Gallery = ({ fluidImages }) => {
     // a normal one can run just after the link is gone, when it may be too late.
     useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
+    // GatsbyImage lets the page be drawn before photos are decoded, so they flash on
+    // phones when going back
+    useLayoutEffect(() => {
+        containerRef.current
+            .querySelectorAll("[data-main-image]")
+            .forEach((image) => (image.decoding = "sync"))
+    }, [containerRef, galleryLayout])
+
     const warm = (i) => warmImage(lightboxRef.current, i)
     const handlePointerEnter = (e, i) => {
         // Touch warms the image immediately while mouse pointers have a short delay to
