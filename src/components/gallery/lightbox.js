@@ -1,6 +1,10 @@
 import { getImage } from "gatsby-plugin-image"
 import PhotoSwipeLightbox from "photoswipe/lightbox"
 
+// A dynamic import, so PhotoSwipe is built as its own file and the page can load
+// without waiting for it. Every call shares one download, unless it fails.
+const importPhotoSwipe = () => import("photoswipe")
+
 const PHOTOSWIPE_OPTIONS = {
     zoom: false,
     counter: false,
@@ -78,7 +82,7 @@ const initializeLightbox = () => {
         gallery: "#" + GALLERY_ID, // id of the parent container
         children: "a", // child pswp elements within parent container
         ...PHOTOSWIPE_OPTIONS,
-        pswpModule: () => import("photoswipe"),
+        pswpModule: importPhotoSwipe,
     })
 
     /*
@@ -207,6 +211,11 @@ const initializeLightbox = () => {
 
     // managing the lightbox
     lightbox.init()
+
+    // Download PhotoSwipe now, so the first photo opens without waiting for it. If
+    // this fails, opening a photo tries again. Without the catch, Gatsby would
+    // reload the page.
+    importPhotoSwipe().catch(() => {})
     return lightbox
 }
 

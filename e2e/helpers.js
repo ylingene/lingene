@@ -3,7 +3,7 @@ import path from "path"
 import { expect } from "@playwright/test"
 import yaml from "js-yaml"
 
-const ROOT = path.join(__dirname, "..")
+export const ROOT = path.join(__dirname, "..")
 const COLLECTIONS_DIR = path.join(ROOT, "content/collections")
 const PAGES_DIR = path.join(ROOT, "src/pages")
 

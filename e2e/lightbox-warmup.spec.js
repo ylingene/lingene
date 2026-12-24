@@ -1,7 +1,9 @@
+import path from "path"
 import { test, expect } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
+    ROOT,
     collectErrors,
     expectPhotoShown,
     getLightbox,
@@ -90,6 +92,31 @@ const expectHoverWarmsShownFile = async (page, index, photo) => {
     await getPhotos(page).nth(index).click()
     expect(await getShownFile(page, photo)).toBe(warmedFile)
     return warmedFile
+}
+
+// The file that import("photoswipe") loads, e.g. node_modules/photoswipe/dist/...
+const PHOTOSWIPE_FILE = path.relative(ROOT, require.resolve("photoswipe"))
+
+/**
+ * Fails the first download of PhotoSwipe, and counts them all. Its file is found
+ * with the build's source maps, which list the files each script was built from.
+ */
+const failFirstPhotoSwipeDownload = async (page) => {
+    const downloads = { count: 0 }
+    await page.route("**/*.js", async (route) => {
+        const sourceMap = await route.fetch({
+            url: `${route.request().url()}.map`,
+        })
+        const { sources } = sourceMap.ok()
+            ? await sourceMap.json()
+            : { sources: [] }
+        if (!sources.some((source) => source.endsWith(PHOTOSWIPE_FILE))) {
+            return route.continue()
+        }
+        downloads.count++
+        return downloads.count === 1 ? route.abort() : route.continue()
+    })
+    return downloads
 }
 
 test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
@@ -227,6 +254,36 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
                 "decoding",
                 "sync"
             )
+        })
+    })
+
+    test.describe("PhotoSwipe is downloaded early", () => {
+        const photo = photographyPhotos[3]
+
+        test("so opening the first photo doesn't download any code", async ({
+            page,
+        }) => {
+            await openGallery(page, "/photography", photographyPhotos.length)
+
+            // Doesn't affect downloads that have already started
+            await page.route("**/*.js", (route) => route.abort())
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photo)
+        })
+
+        test("and again on opening a photo if that failed", async ({
+            page,
+        }) => {
+            const uncaughtErrors = []
+            page.on("pageerror", (error) => uncaughtErrors.push(error.message))
+            const downloads = await failFirstPhotoSwipeDownload(page)
+            await openGallery(page, "/photography", photographyPhotos.length)
+            await expect.poll(() => downloads.count).toBe(1)
+
+            await getPhotos(page).nth(3).click()
+            await expectPhotoShown(page, photo)
+            expect(downloads.count).toBe(2)
+            expect(uncaughtErrors).toEqual([])
         })
     })
 
