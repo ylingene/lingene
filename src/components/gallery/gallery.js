@@ -30,7 +30,6 @@ const GALLERY_CONFIG = {
 const MOBILE_SMALL_QUERY = `(max-width: ${screen_mobile_small}px)`
 const DESKTOP_QUERY = `(min-width: ${screen_desktop}px)`
 
-// The src of each photo that has loaded
 const loadedPhotos = new Set()
 
 /**
@@ -167,8 +166,9 @@ const Gallery = ({ fluidImages }) => {
     // a normal one can run just after the link is gone, when it may be too late.
     useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
-    // GatsbyImage lets the page be drawn before photos are decoded, so they flash on
-    // phones when going back
+    // Makes the browser decode photos before drawing them. GatsbyImage sets them to
+    // decode separately, so they can be blank for a moment when going back to a
+    // gallery. A layout effect, so it's set before the photos are first drawn.
     useLayoutEffect(() => {
         containerRef.current
             .querySelectorAll("[data-main-image]")
@@ -188,7 +188,6 @@ const Gallery = ({ fluidImages }) => {
             ref={containerRef}
             className={galleryContainer}
             id={GALLERY_ID}
-            // GatsbyImage's onLoad also fires for photos that haven't downloaded
             onLoadCapture={(e) =>
                 loadedPhotos.add(e.target.getAttribute("src"))
             }
