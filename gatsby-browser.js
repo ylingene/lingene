@@ -13,3 +13,9 @@ import Layout from "./src/components/layout/layout"
 export const wrapPageElement = ({ element, props }) => {
     return <Layout {...props}>{element}</Layout>
 }
+
+// Gatsby restores the scroll position. If the browser does too, Gatsby can save it
+// for the wrong page.
+export const onClientEntry = () => {
+    window.history.scrollRestoration = "manual"
+}

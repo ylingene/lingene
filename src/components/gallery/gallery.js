@@ -1,20 +1,14 @@
 import { GatsbyImage, getImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
-import React, {
-    useEffect,
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from "react"
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import PropTypes from "prop-types"
-import { useResizeObserver } from "use-resize-observer"
 import initializeLightbox, {
     GALLERY_ID,
     HOVER_WARM_DELAY_MS,
     getLightboxData,
     warmImage,
 } from "./lightbox"
+import { useGalleryWidth } from "./use-gallery-width"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -143,12 +137,7 @@ Widow.propTypes = {
 }
 
 const Gallery = ({ fluidImages }) => {
-    const containerRef = useRef(null)
-    const [width, setWidth] = useState(null)
-    useResizeObserver({
-        ref: containerRef,
-        onResize: (size) => setWidth(size.width),
-    })
+    const [containerRef, width] = useGalleryWidth()
     const isMobileSmall = useMediaQuery(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
@@ -157,17 +146,6 @@ const Gallery = ({ fluidImages }) => {
             ? getImageLayout(width, isMobileSmall, fluidImages)
             : null
     }, [fluidImages, width, isMobileSmall])
-
-    // The resize observer's first report is only rendered after the browser has
-    // painted the empty gallery, which looks like a white flash when going back
-    // to a gallery. Measuring in a layout effect adds the photos before that
-    // paint. It runs again once they're added, because they can make the page
-    // tall enough for a scrollbar, which narrows the gallery.
-    const hasLayout = galleryLayout !== null
-    useLayoutEffect(() => {
-        // Rounded the same way as the resize observer's width
-        setWidth(Math.round(containerRef.current.getBoundingClientRect().width))
-    }, [hasLayout])
 
     const lightboxRef = useRef(null)
     const hoverTimer = useRef(null)

@@ -168,18 +168,25 @@ test("previous and next links go through every collection", async ({
 })
 
 test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
+    const expectGallery = async (page, collection) => {
+        await expectCollectionTitle(page, collection)
+        await expect(getPhotoImages(page)).toHaveCount(collection.photos.length)
+    }
+
+    // Gatsby saves the scroll position a frame after scrolling
+    const waitForFrames = (page) =>
+        page.evaluate(async () => {
+            const nextFrame = () => new Promise(requestAnimationFrame)
+            await nextFrame()
+            await nextFrame()
+        })
+
     test("photos don't flash when going back and forward", async ({ page }) => {
         const [newer, older] = collections
-        const expectGallery = async (collection) => {
-            await expectCollectionTitle(page, collection)
-            await expect(getPhotoImages(page)).toHaveCount(
-                collection.photos.length
-            )
-        }
 
         await openGallery(page, newer.path, newer.photos.length)
         await getLink(page, `← ${older.title}`).click()
-        await expectGallery(older)
+        await expectGallery(page, older)
 
         // Both galleries have been shown now, so there should be photos in every
         // frame from here on
@@ -198,14 +205,81 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
         })
         for (let i = 0; i < 3; i++) {
             await page.goBack()
-            await expectGallery(newer)
+            await expectGallery(page, newer)
             await page.goForward()
-            await expectGallery(older)
+            await expectGallery(page, older)
         }
 
         const { total, empty } = await page.evaluate(() => window.frameCounts)
         expect(total, "frames checked").toBeGreaterThan(0)
         expect(empty, "frames without photos").toBe(0)
+    })
+
+    test("scroll position is kept when going back and forward", async ({
+        page,
+    }) => {
+        const [newer, older] = collections
+        const scrollTo = async (position) => {
+            await page.evaluate((y) => window.scrollTo(0, y), position)
+            await waitForFrames(page)
+        }
+        const expectScrollPosition = (position) =>
+            expect
+                .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+                .toBe(position)
+
+        await openGallery(page, newer.path, newer.photos.length)
+        await scrollTo(1500)
+        // Playwright's click() would scroll to the link first
+        await getLink(page, `← ${older.title}`).evaluate((link) => link.click())
+        await expectGallery(page, older)
+        await expectScrollPosition(0)
+        await scrollTo(900)
+
+        // Twice, in case one gallery's position is saved for the other
+        for (let i = 0; i < 2; i++) {
+            await page.goBack()
+            await expectGallery(page, newer)
+            await expectScrollPosition(1500)
+            await page.goForward()
+            await expectGallery(page, older)
+            await expectScrollPosition(900)
+        }
+    })
+
+    test("photos fit right away when going back after a resize", async ({
+        page,
+    }) => {
+        const [collection] = collections
+        await openGallery(page, collection.path, collection.photos.length)
+        const oldWidth = await getPhotos(page)
+            .first()
+            .evaluate((link) => Math.round(link.getBoundingClientRect().width))
+
+        // Resize while no gallery is open to measure it
+        await getLink(page, "About").click()
+        await expect(page).toHaveURL("/")
+        await page.setViewportSize({ width: 1000, height: 900 })
+
+        await page.evaluate(() => {
+            window.photoWidths = new Set()
+            const checkFrame = () => {
+                const photo = document.querySelector("#pswp-gallery > a")
+                if (photo) {
+                    const { width } = photo.getBoundingClientRect()
+                    window.photoWidths.add(Math.round(width))
+                }
+                requestAnimationFrame(checkFrame)
+            }
+            requestAnimationFrame(checkFrame)
+        })
+        await page.goBack()
+        await expectGallery(page, collection)
+        await waitForFrames(page)
+
+        const widths = await page.evaluate(() => [...window.photoWidths])
+        expect(widths, "widths of the first photo").toHaveLength(1)
+        expect(widths).not.toContain(oldWidth)
     })
 })
 
