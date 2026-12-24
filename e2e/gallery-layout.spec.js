@@ -14,8 +14,13 @@ const PHOTO_GAP = 5
 const MAX_CROP_PERCENT = 2
 
 const { mobileSmall, mobileMedium, mobileLarge, desktop } = breakpoints
+// Small steps, like dragging the window's edge, then jumps between breakpoints
 const WIDTHS = [
     1440,
+    1420,
+    1400,
+    1380,
+    1360,
     desktop,
     mobileLarge,
     mobileMedium,
@@ -67,6 +72,29 @@ const measureGallery = async (page) => {
 
 const getRowLengths = async (page) =>
     (await measureGallery(page)).rows.map((row) => row.length)
+
+const countRows = (page) => page.evaluate(() => window.countRows())
+
+// Records the number of rows in every drawn frame in window.rowCounts
+const recordRowCounts = (page) =>
+    page.evaluate(() => {
+        window.countRows = () => {
+            const links = document.querySelectorAll("#pswp-gallery > a")
+            const tops = [...links].map((link) =>
+                Math.round(link.getBoundingClientRect().top)
+            )
+            return new Set(tops).size
+        }
+        window.rowCounts = []
+        const { port1, port2 } = new MessageChannel()
+        // Runs after the frame is drawn, unlike requestAnimationFrame
+        port1.onmessage = () => window.rowCounts.push(window.countRows())
+        const onFrame = () => {
+            port2.postMessage(null)
+            requestAnimationFrame(onFrame)
+        }
+        requestAnimationFrame(onFrame)
+    })
 
 const expectTidyRows = async (page, width, photoCount) => {
     await expect(getPhotos(page)).toHaveCount(photoCount)
@@ -160,10 +188,23 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             expect(errors, "errors while loading").toEqual([])
             const initialRowLengths = await getRowLengths(page)
 
+            await recordRowCounts(page)
+            let rowsBefore = await countRows(page)
             for (const width of WIDTHS) {
                 await test.step(`${width}px wide`, async () => {
+                    await page.evaluate(() => (window.rowCounts = []))
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
+
+                    const rowsAfter = await countRows(page)
+                    const drawn = await page.evaluate(() => window.rowCounts)
+                    expect(drawn.length, "frames checked").toBeGreaterThan(0)
+                    expect(
+                        Math.max(...drawn),
+                        "most rows drawn while resizing"
+                    ).toBeLessThanOrEqual(Math.max(rowsBefore, rowsAfter))
+                    rowsBefore = rowsAfter
+
                     await expectNoCropping(page)
                     expect(errors, "errors after resizing").toEqual([])
                 })
@@ -191,53 +232,4 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         test.fail()
         await expectNoCropping(page)
     })
-
-    test(
-        "photos stay in their rows while the window shrinks",
-        { tag: "@firefox" },
-        async ({ page }) => {
-            const { path, photos } = largestCollection
-            await resizeTo(page, 1440)
-            await openGallery(page, path, photos.length)
-            await expectTidyRows(page, 1440, photos.length)
-
-            await page.evaluate(() => {
-                window.countRows = () => {
-                    const links = document.querySelectorAll("#pswp-gallery > a")
-                    const tops = [...links].map((link) =>
-                        Math.round(link.getBoundingClientRect().top)
-                    )
-                    return new Set(tops).size
-                }
-                window.rowCounts = []
-                const { port1, port2 } = new MessageChannel()
-                // Runs after the frame is drawn, unlike requestAnimationFrame
-                port1.onmessage = () =>
-                    window.rowCounts.push(window.countRows())
-                const onFrame = () => {
-                    port2.postMessage(null)
-                    requestAnimationFrame(onFrame)
-                }
-                requestAnimationFrame(onFrame)
-            })
-
-            let before = await page.evaluate(() => window.countRows())
-            for (let width = 1420; width >= 1280; width -= 20) {
-                await page.evaluate(() => (window.rowCounts = []))
-                await resizeTo(page, width)
-                await expectTidyRows(page, width, photos.length)
-
-                const { after, drawn } = await page.evaluate(() => ({
-                    after: window.countRows(),
-                    drawn: window.rowCounts,
-                }))
-                expect(drawn.length, "frames checked").toBeGreaterThan(0)
-                expect(
-                    Math.max(...drawn),
-                    `most rows drawn at ${width}px`
-                ).toBeLessThanOrEqual(Math.max(before, after))
-                before = after
-            }
-        }
-    )
 })

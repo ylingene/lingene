@@ -192,7 +192,6 @@ const Gallery = ({ fluidImages }) => {
                             }
                             onFocus={() => warm(i)}
                             style={{
-                                // Percentages keep rows from wrapping mid-resize
                                 width: `${(box.width / width) * 100}%`,
                                 aspectRatio: `${box.width} / ${box.height}`,
                                 minHeight: 0, // Don't grow to fit the photo
