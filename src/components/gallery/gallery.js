@@ -114,12 +114,11 @@ const getImageLoadBehavior = (isDesktop, i) => {
  * image size issues when resizing.
  */
 const Widow = ({ containerWidth, widowBoxes, boxSpacing }) => {
-    const height = widowBoxes[0].height
     const width =
         containerWidth -
         widowBoxes.reduce((acc, cur) => acc + cur.width, 0) -
         widowBoxes.length * boxSpacing
-    return <div style={{ height, width }} />
+    return <div style={{ width: `${(width / containerWidth) * 100}%` }} />
 }
 
 Widow.propTypes = {
@@ -180,6 +179,7 @@ const Gallery = ({ fluidImages }) => {
                         alt,
                         image
                     )
+                    const box = galleryLayout.boxes[i]
                     return (
                         <a
                             key={image.id}
@@ -192,8 +192,9 @@ const Gallery = ({ fluidImages }) => {
                             }
                             onFocus={() => warm(i)}
                             style={{
-                                height: galleryLayout.boxes[i].height,
-                                width: galleryLayout.boxes[i].width,
+                                width: `${(box.width / width) * 100}%`,
+                                aspectRatio: `${box.width} / ${box.height}`,
+                                minHeight: 0, // Don't grow to fit the photo
                                 marginBottom: GALLERY_CONFIG.boxSpacing,
                             }}
                         >
