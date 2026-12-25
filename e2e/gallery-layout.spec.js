@@ -232,6 +232,19 @@ const expectNoCropping = (page) =>
         )
         .toEqual([])
 
+/**
+ * Checks that the same photo stays in the same spot after the screen changes size
+ * and back.
+ *
+ * 1. Open the gallery, and note which photos start a row at each size.
+ * 2. Pick two photos that are likely to lose their place.
+ * 3. Scroll to each one, change the size and back twice, and check where it is.
+ *
+ * @param {Page} page - Playwright page
+ * @param {{path: string, photos: Array}} gallery - gallery to open
+ * @param {Array} sizes - the size to start at, and the size to change to and back from
+ * @param {{isLate: boolean}} options - isLate uses reportResizesLate
+ */
 const expectKeepsPlace = async (
     page,
     { path, photos },
@@ -241,6 +254,9 @@ const expectKeepsPlace = async (
     const errors = collectErrors(page, {
         ignorePhotoDownloads: true,
     })
+
+    // Changes the size, then checks that the rows are tidy and were laid out only once.
+    // If the resize is reported late, that has to happen before the report.
     const changeSize = async (newSize) => {
         await page.evaluate(() => {
             window.layoutCount = 0
@@ -261,6 +277,8 @@ const expectKeepsPlace = async (
         ).toBe(1)
     }
 
+    // 1. Use getRowStarts to note which photos start a row at each size, for picking
+    // photos in step 2. The first size comes last, because step 3 starts from there.
     await page.setViewportSize(otherSize)
     await openGallery(page, path, photos.length)
     await recordLayouts(page)
@@ -269,15 +287,22 @@ const expectKeepsPlace = async (
     await changeSize(size)
     const rowStarts = await getRowStarts(page)
 
-    // Photos that only start a row at the first size. At the other size,
-    // the gallery could wrongly switch to the photo that starts the row.
-    const candidates = rowStarts.filter(
+    // 2. These start a row at the first size, but not at the other size. There, the
+    // gallery could wrongly keep the place of the photo that starts the row instead.
+    // Uses two from the middle of the gallery, so there's room to scroll both ways.
+    const photosThatChangeRowPosition = rowStarts.filter(
         (photo) => !otherRowStarts.includes(photo)
     )
-    const middle = Math.floor(candidates.length / 2)
-    for (const photo of candidates.slice(middle - 1, middle + 1)) {
+    const middle = Math.floor(photosThatChangeRowPosition.length / 2)
+
+    // 3. The photo has to be on screen at the other size, and back in the same spot at
+    // the first size. Done twice, because the place could drift a bit more each time.
+    for (const photo of photosThatChangeRowPosition.slice(
+        middle - 1,
+        middle + 1
+    )) {
         await scrollToMiddle(page, photo)
-        const top = await getTop(page, photo)
+        const topBefore = await getTop(page, photo)
         for (let i = 0; i < 2; i++) {
             await changeSize(otherSize)
             await expect(
@@ -285,7 +310,7 @@ const expectKeepsPlace = async (
                 "photo at the other size"
             ).toBeInViewport()
             await changeSize(size)
-            const moved = (await getTop(page, photo)) - top
+            const moved = (await getTop(page, photo)) - topBefore
             expect(
                 Math.abs(moved),
                 "px moved after changing back"
