@@ -232,6 +232,69 @@ const expectNoCropping = (page) =>
         )
         .toEqual([])
 
+const expectKeepsPlace = async (
+    page,
+    { path, photos },
+    [size, otherSize],
+    { isLate } = {}
+) => {
+    const errors = collectErrors(page, {
+        ignorePhotoDownloads: true,
+    })
+    const changeSize = async (newSize) => {
+        await page.evaluate(() => {
+            window.layoutCount = 0
+            window.isResizeReported = false
+        })
+        await page.setViewportSize(newSize)
+        if (isLate) {
+            await page.waitForFunction(() => window.isResizeReported)
+            expect(
+                await page.evaluate(() => window.layoutsBeforeReport),
+                "times laid out before the resize was reported"
+            ).toBe(1)
+        }
+        await expectTidyRows(page, newSize.width, photos.length)
+        expect(
+            await page.evaluate(() => window.layoutCount),
+            "times laid out"
+        ).toBe(1)
+    }
+
+    await page.setViewportSize(otherSize)
+    await openGallery(page, path, photos.length)
+    await recordLayouts(page)
+    if (isLate) await reportResizesLate(page)
+    const otherRowStarts = await getRowStarts(page)
+    await changeSize(size)
+    const rowStarts = await getRowStarts(page)
+
+    // Photos that only start a row at the first size. At the other size,
+    // the gallery could wrongly switch to the photo that starts the row.
+    const candidates = rowStarts.filter(
+        (photo) => !otherRowStarts.includes(photo)
+    )
+    const middle = Math.floor(candidates.length / 2)
+    for (const photo of candidates.slice(middle - 1, middle + 1)) {
+        await scrollToMiddle(page, photo)
+        const top = await getTop(page, photo)
+        for (let i = 0; i < 2; i++) {
+            await changeSize(otherSize)
+            await expect(
+                getPhotos(page).nth(photo),
+                "photo at the other size"
+            ).toBeInViewport()
+            await changeSize(size)
+            const moved = (await getTop(page, photo)) - top
+            expect(
+                Math.abs(moved),
+                "px moved after changing back"
+            ).toBeLessThan(2)
+        }
+    }
+    expect(errors, "errors after resizing").toEqual([])
+}
+
 test.describe("gallery layout", { tag: "@webkit" }, () => {
     test.beforeEach(async ({ page }) => {
         await blockPhotoDownloads(page)
@@ -251,7 +314,9 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             photos: photographyPhotos,
         },
     ]
-    galleries.forEach(({ title, path, photos }) => {
+    galleries.forEach((gallery) => {
+        const { title, path, photos } = gallery
+
         test(`${title} stays tidy when the window is resized`, async ({
             page,
         }) => {
@@ -298,74 +363,16 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             expect(await getRowLengths(page)).toEqual(initialRowLengths)
         })
 
-        const testKeepsPlace = (name, [size, otherSize], { isLate } = {}) =>
-            test(`${title} keeps its place when ${name}`, async ({ page }) => {
-                const errors = collectErrors(page, {
-                    ignorePhotoDownloads: true,
-                })
-                const changeSize = async (newSize) => {
-                    await page.evaluate(() => {
-                        window.layoutCount = 0
-                        window.isResizeReported = false
-                    })
-                    await page.setViewportSize(newSize)
-                    if (isLate) {
-                        await page.waitForFunction(
-                            () => window.isResizeReported
-                        )
-                        expect(
-                            await page.evaluate(
-                                () => window.layoutsBeforeReport
-                            ),
-                            "times laid out before the resize was reported"
-                        ).toBe(1)
-                    }
-                    await expectTidyRows(page, newSize.width, photos.length)
-                    expect(
-                        await page.evaluate(() => window.layoutCount),
-                        "times laid out"
-                    ).toBe(1)
-                }
+        test(`${title} keeps its place when a phone is rotated`, ({ page }) =>
+            expectKeepsPlace(page, gallery, PHONE_ROTATION))
 
-                await page.setViewportSize(otherSize)
-                await openGallery(page, path, photos.length)
-                await recordLayouts(page)
-                if (isLate) await reportResizesLate(page)
-                const otherRowStarts = await getRowStarts(page)
-                await changeSize(size)
-                const rowStarts = await getRowStarts(page)
+        test(`${title} keeps its place when a desktop window is resized`, ({
+            page,
+        }) => expectKeepsPlace(page, gallery, WINDOW_RESIZE))
 
-                // Photos that only start a row at the first size. At the other size,
-                // the gallery could wrongly switch to the photo that starts the row.
-                const candidates = rowStarts.filter(
-                    (photo) => !otherRowStarts.includes(photo)
-                )
-                const middle = Math.floor(candidates.length / 2)
-                for (const photo of candidates.slice(middle - 1, middle + 1)) {
-                    await scrollToMiddle(page, photo)
-                    const top = await getTop(page, photo)
-                    for (let i = 0; i < 2; i++) {
-                        await changeSize(otherSize)
-                        await expect(
-                            getPhotos(page).nth(photo),
-                            "photo at the other size"
-                        ).toBeInViewport()
-                        await changeSize(size)
-                        const moved = (await getTop(page, photo)) - top
-                        expect(
-                            Math.abs(moved),
-                            "px moved after changing back"
-                        ).toBeLessThan(2)
-                    }
-                }
-                expect(errors, "errors after resizing").toEqual([])
-            })
-
-        testKeepsPlace("a phone is rotated", PHONE_ROTATION)
-        testKeepsPlace("a desktop window is resized", WINDOW_RESIZE)
-        testKeepsPlace("the browser reports a rotation late", PHONE_ROTATION, {
-            isLate: true,
-        })
+        test(`${title} keeps its place when the browser reports a rotation late`, ({
+            page,
+        }) => expectKeepsPlace(page, gallery, PHONE_ROTATION, { isLate: true }))
     })
 
     /**
