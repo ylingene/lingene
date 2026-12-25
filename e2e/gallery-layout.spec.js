@@ -117,11 +117,11 @@ const getRowStarts = async (page) => {
     })
 }
 
-const scrollToMiddle = async (page, photo) => {
+const scrollToMiddle = async (page, photoIndex) => {
     // The gallery ignores scroll events for 0.5 s after its width changes
     await page.waitForTimeout(600)
     await getPhotos(page)
-        .nth(photo)
+        .nth(photoIndex)
         .evaluate(async (link) => {
             link.scrollIntoView({ block: "center" })
             // The page hears about the scroll in the next frame
@@ -130,9 +130,9 @@ const scrollToMiddle = async (page, photo) => {
         })
 }
 
-const getTop = (page, photo) =>
+const getTop = (page, photoIndex) =>
     getPhotos(page)
-        .nth(photo)
+        .nth(photoIndex)
         .evaluate((link) => link.getBoundingClientRect().top)
 
 /**
@@ -291,26 +291,26 @@ const expectKeepsPlace = async (
     // gallery could wrongly keep the place of the photo that starts the row instead.
     // Uses two from the middle of the gallery, so there's room to scroll both ways.
     const photosThatChangeRowPosition = rowStarts.filter(
-        (photo) => !otherRowStarts.includes(photo)
+        (photoIndex) => !otherRowStarts.includes(photoIndex)
     )
     const middle = Math.floor(photosThatChangeRowPosition.length / 2)
 
     // 3. The photo has to be on screen at the other size, and back in the same spot at
     // the first size. Done twice, because the place could drift a bit more each time.
-    for (const photo of photosThatChangeRowPosition.slice(
+    for (const photoIndex of photosThatChangeRowPosition.slice(
         middle - 1,
         middle + 1
     )) {
-        await scrollToMiddle(page, photo)
-        const topBefore = await getTop(page, photo)
+        await scrollToMiddle(page, photoIndex)
+        const topBefore = await getTop(page, photoIndex)
         for (let i = 0; i < 2; i++) {
             await changeSize(otherSize)
             await expect(
-                getPhotos(page).nth(photo),
+                getPhotos(page).nth(photoIndex),
                 "photo at the other size"
             ).toBeInViewport()
             await changeSize(size)
-            const moved = (await getTop(page, photo)) - topBefore
+            const moved = (await getTop(page, photoIndex)) - topBefore
             expect(
                 Math.abs(moved),
                 "px moved after changing back"
