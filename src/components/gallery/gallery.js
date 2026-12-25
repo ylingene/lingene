@@ -8,7 +8,7 @@ import initializeLightbox, {
     getLightboxData,
     warmImage,
 } from "./lightbox"
-import { useGallerySize } from "./use-gallery-width"
+import { useGallerySize } from "./use-gallery-size"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -192,8 +192,11 @@ const Gallery = ({ fluidImages }) => {
                 loadedPhotos.add(e.target.getAttribute("src"))
             }
         >
-            {/* For useGallerySize. Its height never changes, unlike the gallery's, so
-                laying out the photos doesn't trigger the ResizeObserver again. */}
+            {/* useGallerySize watches this instead of the gallery. A ResizeObserver
+                also reports height changes, and laying out the photos changes the
+                gallery's height. That would trigger the observer again while it's
+                still running, which browsers log as a "ResizeObserver loop" error.
+                This is as wide as the gallery, but its height is always 0. */}
             <div style={{ width: "100%" }} />
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => {

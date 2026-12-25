@@ -1,14 +1,27 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
-// How long a browser can keep moving the page after a phone is rotated
+// How long to ignore scroll events after a rotation. The page can still be scrolled,
+// but browsers also move it themselves during this time, which looks the same as the
+// user scrolling.
 const ROTATION_MS = 500
 
 // Only a starting value, so that a gallery has its full height on the first render
 // and the scroll position can be restored
 let lastSize = { width: null, isMobileSmall: null }
 
-// The photo in the middle of the screen, and how far down the photo the middle is
+/**
+ * Finds the user's place in the gallery: the photo in the middle of the screen, and
+ * which part of it is there. A scroll position wouldn't work, because the same photo
+ * is at a different height in each layout.
+ *
+ * Uses the first photo that ends below the middle of the screen, which is the first
+ * photo in its row.
+ * @param {Element} gallery - the gallery's container
+ * @returns {{photo: Element, fraction: number}|null} the photo's link, and how far
+ * down the photo the middle of the screen is (0 is its top, 1 its bottom). Null at
+ * the top of the page, which should stay at the top.
+ */
 const getPlace = (gallery) => {
     const middle = window.innerHeight / 2
     const photo = [...gallery.querySelectorAll("a")].find(
@@ -19,6 +32,12 @@ const getPlace = (gallery) => {
     return { photo, fraction: (middle - top) / height }
 }
 
+/**
+ * Scrolls the page so that the same part of the same photo is in the middle of the
+ * screen again. Call it after the photos have been laid out.
+ * @param {{photo: Element, fraction: number}|null} place - place from getPlace.
+ * Nothing happens without one, or if the photo is no longer on the page.
+ */
 const restorePlace = (place) => {
     if (!place?.photo.isConnected) return // Filtering can remove the photo
     const { top, height } = place.photo.getBoundingClientRect()
@@ -64,14 +83,18 @@ export const useGallerySize = (mobileSmallQuery) => {
                 // Otherwise React can draw the new rows a frame late
                 flushSync(() => setSize(newSize))
             }
-            // Also when only the height changes, as the browser's toolbars move
+            // Not only when the width changes. After a rotation, the browser's toolbars
+            // can keep changing the screen's height, which moves its middle.
             if (isRotating()) restorePlace(place)
         }
 
-        // Ignores scrolling by the browser and restorePlace, so that turning back
-        // returns to the same photo
         const onScroll = () => {
-            if (isRotating() || measure().width !== lastSize.width) return
+            // Only the user's scrolling changes the place, so that rotating back
+            // returns to the same photo. These scrolls aren't the user's:
+            // - After the new layout, by restorePlace or the browser
+            if (isRotating()) return
+            // - Before the new layout, by the browser. The width has already changed.
+            if (measure().width !== lastSize.width) return
             place = getPlace(gallery)
         }
 
