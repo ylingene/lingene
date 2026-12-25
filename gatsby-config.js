@@ -86,7 +86,7 @@ module.exports = {
                 background_color: `#ffffff`,
                 theme_color: `#ffffff`,
                 display: `minimal-ui`,
-                icon: `content/assets/favicon.png`,
+                icon: `content/assets/logo.svg`,
             },
         },
         {
