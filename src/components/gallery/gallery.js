@@ -8,7 +8,7 @@ import initializeLightbox, {
     getLightboxData,
     warmImage,
 } from "./lightbox"
-import { useGalleryWidth } from "./use-gallery-width"
+import { useGallerySize } from "./use-gallery-width"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -139,8 +139,8 @@ Widow.propTypes = {
 }
 
 const Gallery = ({ fluidImages }) => {
-    const [containerRef, width] = useGalleryWidth()
-    const isMobileSmall = useMediaQuery(MOBILE_SMALL_QUERY)
+    const [containerRef, width, isMobileSmall] =
+        useGallerySize(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
     const galleryLayout = useMemo(() => {
@@ -192,6 +192,9 @@ const Gallery = ({ fluidImages }) => {
                 loadedPhotos.add(e.target.getAttribute("src"))
             }
         >
+            {/* For useGallerySize. Its height never changes, unlike the gallery's, so
+                laying out the photos doesn't trigger the ResizeObserver again. */}
+            <div style={{ width: "100%" }} />
             {galleryLayout &&
                 fluidImages.map(({ alt, image }, i) => {
                     const { href, ...lightboxData } = getLightboxData(

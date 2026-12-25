@@ -127,6 +127,37 @@ const scrollToMiddle = (page, photo) =>
             await new Promise(requestAnimationFrame)
         })
 
+/**
+ * Makes the page resize like in Chrome and Firefox on an iPhone. When the width
+ * changes they scroll the page, but only send the resize event and the new height
+ * later. Then they can go back to the old scroll position for a frame.
+ */
+const imitateIPhoneChrome = (page) =>
+    page.evaluate(() => {
+        const { get: getHeight } = Object.getOwnPropertyDescriptor(
+            window,
+            "innerHeight"
+        )
+        let height = window.innerHeight
+        Object.defineProperty(window, "innerHeight", { get: () => height })
+
+        const onResize = (e) => {
+            if (!e.isTrusted) return
+            e.stopImmediatePropagation()
+            window.scrollBy(0, 2000)
+            setTimeout(() => {
+                window.layoutsBeforeResize = window.layoutCount
+                height = getHeight.call(window)
+                window.dispatchEvent(new Event("resize"))
+                requestAnimationFrame(() => {
+                    window.scrollBy(0, 700)
+                    requestAnimationFrame(() => window.scrollBy(0, -700))
+                })
+            }, 50)
+        }
+        window.addEventListener("resize", onResize, { capture: true })
+    })
+
 // Only for one photo per row
 const getMiddlePhoto = (page) =>
     getPhotos(page).evaluateAll((links) =>
@@ -269,17 +300,18 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     height: MOBILE.width,
                 }
                 const rotateTo = async (size) => {
+                    await page.evaluate(() => (window.layoutCount = 0))
                     await page.setViewportSize(size)
+                    // The gallery ignores scrolling for 0.5 s after a rotation,
+                    // because the browser can move the page
+                    await page.waitForTimeout(600)
                     await expectTidyRows(page, size.width, photos.length)
+                    expect(
+                        await page.evaluate(() => window.layoutCount),
+                        "times laid out"
+                    ).toBe(1)
                 }
-
-                // Photos at the end of a row, since rotating back can wrongly end
-                // up at the start of the row
-                await rotateTo(landscape)
-                const rowEnds = await getMiddleRowEnds(page)
-                await rotateTo(portrait)
-
-                for (const photo of rowEnds) {
+                const expectPlaceKept = async (photo) => {
                     await scrollToMiddle(page, photo)
                     for (let i = 0; i < 3; i++) {
                         await rotateTo(landscape)
@@ -294,6 +326,20 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                         ).toBe(photo)
                     }
                 }
+
+                // Photos at the end of a row, since rotating back can wrongly end
+                // up at the start of the row
+                await rotateTo(landscape)
+                const [firstPhoto, secondPhoto] = await getMiddleRowEnds(page)
+                await rotateTo(portrait)
+                await expectPlaceKept(firstPhoto)
+
+                await imitateIPhoneChrome(page)
+                await expectPlaceKept(secondPhoto)
+                expect(
+                    await page.evaluate(() => window.layoutsBeforeResize),
+                    "times laid out before the resize event"
+                ).toBe(1)
                 expect(errors, "errors after rotating").toEqual([])
             })
         })
