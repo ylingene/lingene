@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test"
 import {
+    DESKTOP,
+    MOBILE,
     blockPhotoDownloads,
     breakpoints,
     collectErrors,
@@ -28,6 +30,10 @@ const WIDTHS = [
     mobileSmall,
     1440,
 ]
+
+// Two sizes to go back and forth between
+const PHONE_ROTATION = [MOBILE, { width: MOBILE.height, height: MOBILE.width }]
+const WINDOW_RESIZE = [DESKTOP, { width: 1000, height: 700 }]
 
 const largestCollection = collections.reduce((largest, collection) =>
     collection.photos.length > largest.photos.length ? collection : largest
@@ -75,9 +81,16 @@ const getRowLengths = async (page) =>
 
 const countRows = (page) => page.evaluate(() => window.countRows())
 
-// Records the number of rows in every drawn frame in window.rowCounts
-const recordRowCounts = (page) =>
+// Records the number of rows in every drawn frame in window.rowCounts, and how
+// many times the photos have been given new sizes in window.layoutCount
+const recordLayouts = (page) =>
     page.evaluate(() => {
+        window.layoutCount = 0
+        new MutationObserver(() => window.layoutCount++).observe(
+            document.querySelector("#pswp-gallery"),
+            { subtree: true, attributeFilter: ["style"] }
+        )
+
         window.countRows = () => {
             const links = document.querySelectorAll("#pswp-gallery > a")
             const tops = [...links].map((link) =>
@@ -94,6 +107,68 @@ const recordRowCounts = (page) =>
             requestAnimationFrame(onFrame)
         }
         requestAnimationFrame(onFrame)
+    })
+
+const getRowStarts = async (page) => {
+    let photoCount = 0
+    return (await getRowLengths(page)).map((length) => {
+        photoCount += length
+        return photoCount - length
+    })
+}
+
+const scrollToMiddle = async (page, photoIndex) => {
+    // The gallery ignores scroll events for 0.5 s after its width changes
+    await page.waitForTimeout(600)
+    await getPhotos(page)
+        .nth(photoIndex)
+        .evaluate(async (link) => {
+            link.scrollIntoView({ block: "center" })
+            // The page hears about the scroll in the next frame
+            await new Promise(requestAnimationFrame)
+            await new Promise(requestAnimationFrame)
+        })
+}
+
+const getTop = (page, photoIndex) =>
+    getPhotos(page)
+        .nth(photoIndex)
+        .evaluate((link) => link.getBoundingClientRect().top)
+
+/**
+ * Makes the page change width and scroll before it hears about the resize and the new
+ * height. Then it briefly scrolls again.
+ *
+ * This isn't meant to copy a browser exactly. It checks that the gallery doesn't
+ * depend on when resizes are reported. Something similar was seen in Chrome 160 and
+ * Firefox Focus 155 on iOS 27.2.1 in December 2026.
+ */
+const reportResizesLate = (page) =>
+    page.evaluate(() => {
+        const { get: getHeight } = Object.getOwnPropertyDescriptor(
+            window,
+            "innerHeight"
+        )
+        let height = window.innerHeight
+        Object.defineProperty(window, "innerHeight", { get: () => height })
+
+        const onResize = (e) => {
+            if (!e.isTrusted) return
+            e.stopImmediatePropagation()
+            window.scrollBy(0, 2000)
+            setTimeout(async () => {
+                window.layoutsBeforeReport = window.layoutCount
+                height = getHeight.call(window)
+                window.dispatchEvent(new Event("resize"))
+                await new Promise(requestAnimationFrame)
+                window.scrollBy(0, 700)
+                await new Promise(requestAnimationFrame)
+                window.scrollBy(0, -700)
+                await new Promise(requestAnimationFrame)
+                window.isResizeReported = true
+            }, 50)
+        }
+        window.addEventListener("resize", onResize, { capture: true })
     })
 
 const expectTidyRows = async (page, width, photoCount) => {
@@ -157,8 +232,103 @@ const expectNoCropping = (page) =>
         )
         .toEqual([])
 
+/**
+ * Checks that the same photo stays in the same spot after the screen changes size
+ * and back.
+ *
+ * 1. Open the gallery, and note which photos start a row at each size.
+ * 2. Pick two photos that are likely to lose their place.
+ * 3. Scroll to each one, change the size and back twice, and check where it is.
+ *
+ * @param {Page} page - Playwright page
+ * @param {{path: string, photos: Array}} gallery - gallery to open
+ * @param {Array} sizes - the size to start at, and the size to change to and back from
+ * @param {{isLate: boolean}} options - isLate uses reportResizesLate
+ */
+const expectKeepsPlace = async (
+    page,
+    { path, photos },
+    [size, otherSize],
+    { isLate } = {}
+) => {
+    const errors = collectErrors(page, {
+        ignorePhotoDownloads: true,
+    })
+
+    // Changes the size, then checks that the rows are tidy and were laid out only once.
+    // If the resize is reported late, that has to happen before the report.
+    const changeSize = async (newSize) => {
+        await page.evaluate(() => {
+            window.layoutCount = 0
+            window.isResizeReported = false
+        })
+        await page.setViewportSize(newSize)
+        if (isLate) {
+            await page.waitForFunction(() => window.isResizeReported)
+            expect(
+                await page.evaluate(() => window.layoutsBeforeReport),
+                "times laid out before the resize was reported"
+            ).toBe(1)
+        }
+        await expectTidyRows(page, newSize.width, photos.length)
+        expect(
+            await page.evaluate(() => window.layoutCount),
+            "times laid out"
+        ).toBe(1)
+    }
+
+    // 1. Use getRowStarts to note which photos start a row at each size, for picking
+    // photos in step 2. The first size comes last, because step 3 starts from there.
+    await page.setViewportSize(otherSize)
+    await openGallery(page, path, photos.length)
+    await recordLayouts(page)
+    if (isLate) await reportResizesLate(page)
+    const otherRowStarts = await getRowStarts(page)
+    await changeSize(size)
+    const rowStarts = await getRowStarts(page)
+
+    // 2. These start a row at the first size, but not at the other size. There, the
+    // gallery could wrongly keep the place of the photo that starts the row instead.
+    // Uses two from the middle of the gallery, so there's room to scroll both ways.
+    const photosThatChangeRowPosition = rowStarts.filter(
+        (photoIndex) => !otherRowStarts.includes(photoIndex)
+    )
+    const middle = Math.floor(photosThatChangeRowPosition.length / 2)
+
+    // 3. The photo has to be on screen at the other size, and back in the same spot at
+    // the first size. Done twice, because the place could drift a bit more each time.
+    for (const photoIndex of photosThatChangeRowPosition.slice(
+        middle - 1,
+        middle + 1
+    )) {
+        await scrollToMiddle(page, photoIndex)
+        const topBefore = await getTop(page, photoIndex)
+        for (let i = 0; i < 2; i++) {
+            await changeSize(otherSize)
+            await expect(
+                getPhotos(page).nth(photoIndex),
+                "photo at the other size"
+            ).toBeInViewport()
+            await changeSize(size)
+            const moved = (await getTop(page, photoIndex)) - topBefore
+            expect(
+                Math.abs(moved),
+                "px moved after changing back"
+            ).toBeLessThan(2)
+        }
+    }
+    expect(errors, "errors after resizing").toEqual([])
+}
+
 test.describe("gallery layout", { tag: "@webkit" }, () => {
-    test.beforeEach(({ page }) => blockPhotoDownloads(page))
+    test.beforeEach(async ({ page }) => {
+        await blockPhotoDownloads(page)
+        // Log errors that Chromium only reports to the page itself, such as
+        // ResizeObserver errors, so collectErrors gets them too
+        await page.addInitScript(() => {
+            window.addEventListener("error", (e) => console.error(e.message))
+        })
+    })
 
     const galleries = [
         largestCollection,
@@ -169,17 +339,12 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             photos: photographyPhotos,
         },
     ]
-    galleries.forEach(({ title, path, photos }) => {
+    galleries.forEach((gallery) => {
+        const { title, path, photos } = gallery
+
         test(`${title} stays tidy when the window is resized`, async ({
             page,
         }) => {
-            // Log errors that Chromium only reports to the page itself, such as
-            // ResizeObserver errors, so they're collected too
-            await page.addInitScript(() => {
-                window.addEventListener("error", (e) =>
-                    console.error(e.message)
-                )
-            })
             const errors = collectErrors(page, { ignorePhotoDownloads: true })
 
             await resizeTo(page, WIDTHS[0])
@@ -188,11 +353,14 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             expect(errors, "errors while loading").toEqual([])
             const initialRowLengths = await getRowLengths(page)
 
-            await recordRowCounts(page)
+            await recordLayouts(page)
             let rowsBefore = await countRows(page)
             for (const width of WIDTHS) {
                 await test.step(`${width}px wide`, async () => {
-                    await page.evaluate(() => (window.rowCounts = []))
+                    await page.evaluate(() => {
+                        window.rowCounts = []
+                        window.layoutCount = 0
+                    })
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
 
@@ -205,6 +373,13 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     ).toBeLessThanOrEqual(Math.max(rowsBefore, rowsAfter))
                     rowsBefore = rowsAfter
 
+                    // A second layout means the first was wrong. On iPhones it
+                    // moved the page, which loaded photos until Safari crashed.
+                    expect(
+                        await page.evaluate(() => window.layoutCount),
+                        "times laid out"
+                    ).toBeLessThanOrEqual(1)
+
                     await expectNoCropping(page)
                     expect(errors, "errors after resizing").toEqual([])
                 })
@@ -212,6 +387,17 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
 
             expect(await getRowLengths(page)).toEqual(initialRowLengths)
         })
+
+        test(`${title} keeps its place when a phone is rotated`, ({ page }) =>
+            expectKeepsPlace(page, gallery, PHONE_ROTATION))
+
+        test(`${title} keeps its place when a desktop window is resized`, ({
+            page,
+        }) => expectKeepsPlace(page, gallery, WINDOW_RESIZE))
+
+        test(`${title} keeps its place when the browser reports a rotation late`, ({
+            page,
+        }) => expectKeepsPlace(page, gallery, PHONE_ROTATION, { isLate: true }))
     })
 
     /**
