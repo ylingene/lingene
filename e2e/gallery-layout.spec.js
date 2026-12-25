@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import {
+    MOBILE,
     blockPhotoDownloads,
     breakpoints,
     collectErrors,
@@ -75,9 +76,16 @@ const getRowLengths = async (page) =>
 
 const countRows = (page) => page.evaluate(() => window.countRows())
 
-// Records the number of rows in every drawn frame in window.rowCounts
-const recordRowCounts = (page) =>
+// Records the number of rows in every drawn frame in window.rowCounts, and how
+// many times the photos have been given new sizes in window.layoutCount
+const recordLayouts = (page) =>
     page.evaluate(() => {
+        window.layoutCount = 0
+        new MutationObserver(() => window.layoutCount++).observe(
+            document.querySelector("#pswp-gallery"),
+            { subtree: true, attributeFilter: ["style"] }
+        )
+
         window.countRows = () => {
             const links = document.querySelectorAll("#pswp-gallery > a")
             const tops = [...links].map((link) =>
@@ -95,6 +103,38 @@ const recordRowCounts = (page) =>
         }
         requestAnimationFrame(onFrame)
     })
+
+// The last photo of two rows near the middle of the gallery, that aren't next to
+// each other
+const getMiddleRowEnds = async (page) => {
+    const rowEnds = []
+    let photoCount = 0
+    for (const length of await getRowLengths(page)) {
+        photoCount += length
+        if (length > 1) rowEnds.push(photoCount - 1)
+    }
+    const middle = Math.floor(rowEnds.length / 2)
+    return [rowEnds[middle - 1], rowEnds[middle + 1]]
+}
+
+const scrollToMiddle = (page, photo) =>
+    getPhotos(page)
+        .nth(photo)
+        .evaluate(async (link) => {
+            link.scrollIntoView({ block: "center" })
+            // The page hears about the scroll in the next frame
+            await new Promise(requestAnimationFrame)
+            await new Promise(requestAnimationFrame)
+        })
+
+// Only for one photo per row
+const getMiddlePhoto = (page) =>
+    getPhotos(page).evaluateAll((links) =>
+        links.findIndex(
+            (link) =>
+                link.getBoundingClientRect().bottom >= window.innerHeight / 2
+        )
+    )
 
 const expectTidyRows = async (page, width, photoCount) => {
     await expect(getPhotos(page)).toHaveCount(photoCount)
@@ -188,11 +228,14 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             expect(errors, "errors while loading").toEqual([])
             const initialRowLengths = await getRowLengths(page)
 
-            await recordRowCounts(page)
+            await recordLayouts(page)
             let rowsBefore = await countRows(page)
             for (const width of WIDTHS) {
                 await test.step(`${width}px wide`, async () => {
-                    await page.evaluate(() => (window.rowCounts = []))
+                    await page.evaluate(() => {
+                        window.rowCounts = []
+                        window.layoutCount = 0
+                    })
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
 
@@ -205,12 +248,54 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     ).toBeLessThanOrEqual(Math.max(rowsBefore, rowsAfter))
                     rowsBefore = rowsAfter
 
+                    // A second layout means the first was wrong. On iPhones it
+                    // moved the page, which loaded photos until Safari crashed.
+                    expect(
+                        await page.evaluate(() => window.layoutCount),
+                        "times laid out"
+                    ).toBeLessThanOrEqual(1)
+
                     await expectNoCropping(page)
                     expect(errors, "errors after resizing").toEqual([])
                 })
             }
 
             expect(await getRowLengths(page)).toEqual(initialRowLengths)
+
+            await test.step("keeps its place when a phone is rotated", async () => {
+                const portrait = MOBILE
+                const landscape = {
+                    width: MOBILE.height,
+                    height: MOBILE.width,
+                }
+                const rotateTo = async (size) => {
+                    await page.setViewportSize(size)
+                    await expectTidyRows(page, size.width, photos.length)
+                }
+
+                // Photos at the end of a row, since rotating back can wrongly end
+                // up at the start of the row
+                await rotateTo(landscape)
+                const rowEnds = await getMiddleRowEnds(page)
+                await rotateTo(portrait)
+
+                for (const photo of rowEnds) {
+                    await scrollToMiddle(page, photo)
+                    for (let i = 0; i < 3; i++) {
+                        await rotateTo(landscape)
+                        await expect(
+                            getPhotos(page).nth(photo),
+                            "photo in landscape"
+                        ).toBeInViewport()
+                        await rotateTo(portrait)
+                        expect(
+                            await getMiddlePhoto(page),
+                            "photo in the middle after rotating back"
+                        ).toBe(photo)
+                    }
+                }
+                expect(errors, "errors after rotating").toEqual([])
+            })
         })
     })
 
