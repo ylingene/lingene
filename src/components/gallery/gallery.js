@@ -89,8 +89,7 @@ const getImageLayout = (galleryWidth, isMobileSmall, images) => {
     const layout = getJustifiedLayout(imageDimensions, justifiedLayoutConfig)
 
     // Justified layout caps row height at twice the target, so a portrait photo in
-    // its own row can spill out of its box. Give full-width photos their full height
-    // instead.
+    // its own row would be cut off. Give full-width photos their full height instead.
     const fullWidthSizes = getMobileImageSizes(galleryWidth, imageDimensions)
     return {
         ...layout,
