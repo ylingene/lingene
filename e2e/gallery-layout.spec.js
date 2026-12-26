@@ -448,22 +448,18 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         }) => expectKeepsPlace(page, gallery, PHONE_ROTATION, { isLate: true }))
     })
 
-    /**
-     * Known issue: at about 649-743px wide, some portrait photos that get a row
-     * to themselves are cropped, because justified-layout limits a row's height.
-     * The photo is taller than its row, so the next photo covers the bottom.
-     * This test is expected to fail. When the cropping is fixed it will be
-     * reported as a failure: remove test.fail() then.
-     */
-    test("photos aren't cropped on small tablets", async ({ page }) => {
-        const width = 730
-        const { path, photos } = largestCollection
-        await resizeTo(page, width)
-        await openGallery(page, path, photos.length)
-        await expectTidyRows(page, width, photos.length)
-
-        // Everything above must pass. Only the cropping is expected to fail.
-        test.fail()
-        await expectNoCropping(page)
+    // At these widths, some portrait photos in a row of their own are taller than
+    // justified-layout's limit
+    const smallTabletWidths = [675, 730]
+    smallTabletWidths.forEach((width) => {
+        test(`photos aren't cropped on ${width}px wide tablets`, async ({
+            page,
+        }) => {
+            const { path, photos } = largestCollection
+            await resizeTo(page, width)
+            await openGallery(page, path, photos.length)
+            await expectTidyRows(page, width, photos.length)
+            await expectNoCropping(page)
+        })
     })
 })

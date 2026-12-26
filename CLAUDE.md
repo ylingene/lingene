@@ -29,7 +29,6 @@ The images in `e2e/screenshots/` are the expected look of the main pages, with p
 
 Never add to these to get a pass:
 
-- `photos aren't cropped on small tablets` in `gallery-layout.spec.js` is expected to fail. If it's reported as failing because it passed, the cropping is fixed: remove its `test.fail()`.
 - `PAGES_WITHOUT_IMAGE` and `PAGES_WITH_LARGE_IMAGE` in `share-tags.spec.js` list pages with known share image problems. Remove a page once it's fixed.
 
 ## Deploying
