@@ -135,10 +135,19 @@ test.describe("photos that load right away", () => {
             expect(await getLoading(), "after going back").toEqual(
                 expectedLoading(loadedCount)
             )
-            const decoding = await getPhotoImages(page).evaluateAll((images) =>
-                images.map((image) => image.decoding)
+            const getDecoding = () =>
+                getPhotoImages(page).evaluateAll((images) =>
+                    images.map((image) => image.decoding)
+                )
+            expect(await getDecoding(), "after going back").toEqual(
+                photographyPhotos.map(() => "sync")
             )
-            expect(decoding).toEqual(photographyPhotos.map(() => "sync"))
+
+            // Waiting for photos to be decoded makes resizing lag
+            await page.setViewportSize({ width: 1400, height: 900 })
+            await expect
+                .poll(getDecoding, "after resizing")
+                .toEqual(photographyPhotos.map(() => "async"))
         }
     )
 })

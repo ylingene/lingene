@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
-// How long to ignore scroll events after a rotation. The page can still be scrolled,
-// but browsers also move it themselves during this time, which looks the same as the
-// user scrolling.
+// How long a rotation is treated as still happening. Until then:
+// - Scroll events don't change the remembered photo, because browsers also move the
+//   page themselves, which looks the same as the user scrolling.
+// - The photo is put back in the middle whenever the screen's height changes.
 const ROTATION_MS = 500
 
 // Only a starting value, so that a gallery has its full height on the first render
@@ -51,16 +52,18 @@ const restorePlace = (place) => {
  * middle of the screen there when they change. They're read together, because the
  * browser can report them at different times.
  * @param {string} mobileSmallQuery - media query for the small mobile breakpoint
- * @returns {Array} ref for the gallery's container, its width in pixels, and whether
- * the query matches (both null until first measured)
+ * @returns {Object} containerRef for the gallery's container, its width in pixels and
+ * isMobileSmall, whether the query matches (both null until first measured), and
+ * hasResized, whether either has changed since the gallery opened
  */
 export const useGallerySize = (mobileSmallQuery) => {
-    const ref = useRef(null)
+    const containerRef = useRef(null)
     const [size, setSize] = useState(lastSize)
+    const [hasResized, setHasResized] = useState(false)
 
     // Measures before the browser paints. The observer's first report is too late.
     useLayoutEffect(() => {
-        const gallery = ref.current
+        const gallery = containerRef.current
         const measure = () => ({
             width: Math.round(gallery.getBoundingClientRect().width),
             isMobileSmall: window.matchMedia(mobileSmallQuery).matches,
@@ -81,7 +84,10 @@ export const useGallerySize = (mobileSmallQuery) => {
                 resizedAt = performance.now()
                 lastSize = newSize
                 // Otherwise React can draw the new rows a frame late
-                flushSync(() => setSize(newSize))
+                flushSync(() => {
+                    setSize(newSize)
+                    setHasResized(true)
+                })
             }
             // Not only when the width changes. After a rotation, the browser's toolbars
             // can keep changing the screen's height, which moves its middle.
@@ -110,5 +116,5 @@ export const useGallerySize = (mobileSmallQuery) => {
         }
     }, [mobileSmallQuery])
 
-    return [ref, size.width, size.isMobileSmall]
+    return { containerRef, ...size, hasResized }
 }

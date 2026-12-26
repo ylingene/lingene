@@ -139,7 +139,7 @@ Widow.propTypes = {
 }
 
 const Gallery = ({ fluidImages }) => {
-    const [containerRef, width, isMobileSmall] =
+    const { containerRef, width, isMobileSmall, hasResized } =
         useGallerySize(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
@@ -166,14 +166,19 @@ const Gallery = ({ fluidImages }) => {
     // a normal one can run just after the link is gone, when it may be too late.
     useLayoutEffect(() => () => clearTimeout(hoverTimer.current), [fluidImages])
 
-    // Makes the browser wait for photos to be decoded before drawing the page.
-    // By default, GatsbyImage doesn't wait, so photos can be blank for a moment when
-    // going back to a gallery. This has to be a layout effect to run before that draw.
+    // "sync" decodes photos before the page is drawn, so they aren't blank for a moment
+    // when going back to a gallery. It makes resizing lag, so it's only used until then.
+    // Set here because GatsbyImage always uses "async".
     useLayoutEffect(() => {
         containerRef.current
             .querySelectorAll("[data-main-image]")
-            .forEach((image) => (image.decoding = "sync"))
-    }, [containerRef, galleryLayout])
+            .forEach((image) => {
+                image.decoding = "sync"
+                // Photos can already be "async" here, but Firefox can still treat them
+                // as "sync" until the value changes. So this can't be one assignment.
+                if (hasResized) image.decoding = "async"
+            })
+    }, [containerRef, fluidImages, hasResized])
 
     const warm = (i) => warmImage(lightboxRef.current, i)
     const handlePointerEnter = (e, i) => {
