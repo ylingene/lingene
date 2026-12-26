@@ -81,12 +81,15 @@ const getRowLengths = async (page) =>
 
 const countRows = (page) => page.evaluate(() => window.countRows())
 
-// Records what happens to a gallery when the window is resized:
-// - window.rowCounts: the number of rows in every drawn frame
-// - window.layoutCount: how many times the photos have been given new sizes
-// And after the resize, but before the photos get their new sizes:
-// - window.heightBeforeLayout: the gallery's height
-// - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
+/**
+ * Records what happens to a gallery when the window is resized:
+ * - window.rowCounts: the number of rows in every drawn frame
+ * - window.layoutCount: how many times the photos have been given new sizes
+ *
+ * And after the resize, but before the photos get their new sizes:
+ * - window.heightBeforeLayout: the gallery's height
+ * - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
+ */
 const recordLayouts = (page) =>
     page.evaluate(() => {
         window.layoutCount = 0
