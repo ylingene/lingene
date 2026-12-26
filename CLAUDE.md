@@ -15,7 +15,10 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 
 - Run `yarn test` before calling a change done.
 - Never skip, loosen or delete a test to get a pass. If a test looks wrong, say so and ask.
-- When adding or changing a test, break the behavior it covers and check that the test fails. Then undo the break.
+- Before writing a new test, consider strengthening an existing one. Add a separate test when it checks a different behavior.
+- If a behavior exists on both desktop and mobile, test both.
+- Test what the code has to cope with, not a copy of how one browser or app version behaves. If a test is based on something seen in a real browser, note its version and the date in a comment.
+- When adding or changing a test, break the behavior it covers and check that the test fails. Then undo the break. If a fix has several parts, do this for each part, and say if no test covers one.
 
 ## Screenshots
 
