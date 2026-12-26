@@ -81,10 +81,12 @@ const getRowLengths = async (page) =>
 
 const countRows = (page) => page.evaluate(() => window.countRows())
 
-// Records the number of rows in every drawn frame in window.rowCounts, and how many
-// times the photos have been given new sizes in window.layoutCount. After a resize
-// but before that, records the gallery's height in window.heightBeforeLayout, and how
-// many px photos are taller or shorter than their space in window.misfitBeforeLayout.
+// Records what happens to a gallery when the window is resized:
+// - window.rowCounts: the number of rows in every drawn frame
+// - window.layoutCount: how many times the photos have been given new sizes
+// And after the resize, but before the photos get their new sizes:
+// - window.heightBeforeLayout: the gallery's height
+// - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
 const recordLayouts = (page) =>
     page.evaluate(() => {
         window.layoutCount = 0
@@ -95,6 +97,9 @@ const recordLayouts = (page) =>
 
         window.getHeight = () =>
             document.querySelector("#pswp-gallery").offsetHeight
+        // Each photo should be as tall as the link around it, which is its space in
+        // the row. A taller photo covers the gap below, and a shorter one widens it.
+        // Returns the biggest difference in the gallery, in px.
         const getMisfit = () => {
             const links = [...document.querySelectorAll("#pswp-gallery > a")]
             const misfits = links.map((link) => {

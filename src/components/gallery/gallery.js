@@ -223,8 +223,8 @@ const Gallery = ({ fluidImages }) => {
                             onFocus={() => warm(i)}
                             // Until a new layout is drawn after a resize, percentage
                             // widths stop photos from wrapping, and fixed heights stop
-                            // rows from moving. Firefox can draw the page before then,
-                            // so photos also fill this space, to keep the gaps even.
+                            // rows from moving. Photos fill this space, to keep the
+                            // gaps even.
                             style={{
                                 width: `${(box.width / width) * 100}%`,
                                 height: box.height,
