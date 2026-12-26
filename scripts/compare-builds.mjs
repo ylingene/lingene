@@ -60,6 +60,9 @@ const recordPage = ({ logPath, watch }) => {
     const HEARTBEAT_MS = 2000
     // How long to keep logging frames after the page's width last changed
     const SETTLE_MS = 1200
+    // A width that lasted this long was the end of a resize, not a step in one. Shorter
+    // steps happen while a window's edge is dragged.
+    const STEADY_MS = 300
     const MAX_FRAMES = 200
 
     const root = document.documentElement
@@ -122,14 +125,17 @@ const recordPage = ({ logPath, watch }) => {
     let recording = null
     const finishRecording = () => {
         if (!recording) return
-        send("resize", { before, frames: recording.frames })
+        const { frames } = recording
+        send("resize", { before, frames })
         recording = null
-        before = getPosition()
+        before = frames[frames.length - 1]
     }
     const onFrameDrawn = () => {
         const now = performance.now()
         const width = root.clientWidth
         if (width !== lastWidth) {
+            // Rotating back can come before the last rotation's frames are sent
+            if (now - recording?.changedAt > STEADY_MS) finishRecording()
             recording ??= { startedAt: now, frames: [] }
             recording.changedAt = now
             lastWidth = width
@@ -234,8 +240,10 @@ const describeBrowser = (userAgent) => {
 
 const describeResize = (before, frames) => {
     const last = frames[frames.length - 1]
-    const furthest = Math.max(...frames.map(({ y }) => Math.abs(y - last.y)))
-    const heights = new Set(frames.map(({ pageHeight }) => pageHeight))
+    // Positions at other widths can't be compared with the final one
+    const settling = frames.filter(({ width }) => width === last.width)
+    const furthest = Math.max(...settling.map(({ y }) => Math.abs(y - last.y)))
+    const heights = new Set(settling.map(({ pageHeight }) => pageHeight))
 
     const parts = [
         `width ${before.width} -> ${last.width}`,
