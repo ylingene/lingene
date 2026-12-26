@@ -221,16 +221,21 @@ const Gallery = ({ fluidImages }) => {
                                 clearTimeout(hoverTimer.current)
                             }
                             onFocus={() => warm(i)}
+                            // Until a new layout is drawn after a resize, percentage
+                            // widths stop photos from wrapping, and fixed heights stop
+                            // rows from moving. Photos fill this space, to keep the
+                            // gaps even.
                             style={{
                                 width: `${(box.width / width) * 100}%`,
-                                aspectRatio: `${box.width} / ${box.height}`,
-                                minHeight: 0, // Don't grow to fit the photo
+                                height: box.height,
                                 marginBottom: GALLERY_CONFIG.boxSpacing,
                             }}
                         >
                             <GatsbyImage
                                 image={getImage(image)}
                                 alt={alt}
+                                style={{ height: "100%" }}
+                                objectPosition="top"
                                 loading={getImageLoadBehavior(
                                     isDesktop,
                                     i,

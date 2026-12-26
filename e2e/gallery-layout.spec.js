@@ -81,8 +81,15 @@ const getRowLengths = async (page) =>
 
 const countRows = (page) => page.evaluate(() => window.countRows())
 
-// Records the number of rows in every drawn frame in window.rowCounts, and how
-// many times the photos have been given new sizes in window.layoutCount
+/**
+ * Records what happens to a gallery when the window is resized:
+ * - window.rowCounts: the number of rows in every drawn frame
+ * - window.layoutCount: how many times the photos have been given new sizes
+ *
+ * And after the resize, but before the photos get their new sizes:
+ * - window.heightBeforeLayout: the gallery's height
+ * - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
+ */
 const recordLayouts = (page) =>
     page.evaluate(() => {
         window.layoutCount = 0
@@ -90,6 +97,31 @@ const recordLayouts = (page) =>
             document.querySelector("#pswp-gallery"),
             { subtree: true, attributeFilter: ["style"] }
         )
+
+        window.getHeight = () =>
+            document.querySelector("#pswp-gallery").offsetHeight
+        // Each photo should be as tall as the link around it, which is its space in
+        // the row. A taller photo covers the gap below, and a shorter one widens it.
+        // Returns the biggest difference in the gallery, in px.
+        const getMisfit = () => {
+            const links = [...document.querySelectorAll("#pswp-gallery > a")]
+            const misfits = links.map((link) => {
+                const image = link.querySelector("img[data-main-image]")
+                return Math.abs(
+                    image.getBoundingClientRect().height -
+                        link.getBoundingClientRect().height
+                )
+            })
+            return Math.max(...misfits)
+        }
+        const onResize = () => {
+            if (window.layoutCount === 0) {
+                window.heightBeforeLayout = window.getHeight()
+                window.misfitBeforeLayout = getMisfit()
+            }
+        }
+        // Capture, so that it runs before the gallery's own listener
+        window.addEventListener("resize", onResize, { capture: true })
 
         window.countRows = () => {
             const links = document.querySelectorAll("#pswp-gallery > a")
@@ -357,9 +389,12 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
             let rowsBefore = await countRows(page)
             for (const width of WIDTHS) {
                 await test.step(`${width}px wide`, async () => {
-                    await page.evaluate(() => {
+                    const height = await page.evaluate(() => {
                         window.rowCounts = []
                         window.layoutCount = 0
+                        window.heightBeforeLayout = window.getHeight()
+                        window.misfitBeforeLayout = 0
+                        return window.heightBeforeLayout
                     })
                     await resizeTo(page, width)
                     await expectTidyRows(page, width, photos.length)
@@ -379,6 +414,19 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                         await page.evaluate(() => window.layoutCount),
                         "times laid out"
                     ).toBeLessThanOrEqual(1)
+
+                    // Firefox can draw the page before the new layout, so rows
+                    // that move by then would bounce, and photos that don't fit
+                    // would make the gaps flicker. Only WebKit checks this,
+                    // because Chromium reports the resize after the new layout.
+                    expect(
+                        await page.evaluate(() => window.heightBeforeLayout),
+                        "gallery height before the new layout"
+                    ).toBe(height)
+                    expect(
+                        await page.evaluate(() => window.misfitBeforeLayout),
+                        "px photos don't fit by before the new layout"
+                    ).toBeLessThan(1)
 
                     await expectNoCropping(page)
                     expect(errors, "errors after resizing").toEqual([])
