@@ -97,6 +97,31 @@ paste a `<style>` injection in the Console. **These reset on every reload, inclu
 reload**, so re-apply them after each one. For a lasting change, edit the source file: the dev
 server hot-reloads it onto the phone.
 
-## 7. When done
+## 7. Finding out why a page crashed
+
+- **Console app on the Mac:** select the iPhone, start streaming, and search `memorystatus` or
+  `WebContent`. Then reproduce the crash. `highwater` means iOS closed the page for using too much memory.
+- **Crash logs on the iPhone:** Settings ▸ Privacy & Security ▸ Analytics & Improvements ▸ Analytics
+  Data, files starting with `JetsamEvent`. Not every crash leaves one.
+- Both can include other apps. Only use the lines about the browser, and keep the logs out of the repo
+  and pull requests.
+
+## 8. Comparing fixes on the phone
+
+Use the `debugging-workflow` skill. Its script serves several builds at once and logs rotations, errors
+and possible crashes, so the user only has to describe what they see. Add `--lan` so the phone can open
+the links.
+
+Test Safari, Chrome and Firefox. They share an engine on iPhone, but handle rotation differently. Seen on
+iOS 27.2.1 with Chrome 160 and Firefox Focus 155, in December 2026:
+
+- Safari sends the `resize` event before drawing. Chrome and Firefox change the page's width first and
+  send `resize` later. Chrome keeps sending it for about 0.3 seconds, while its toolbars move.
+- `window.innerHeight` can still be the old height just after a rotation.
+- The browser can scroll the page by itself, which looks the same to the page as the user scrolling.
+- Playwright's WebKit doesn't do any of this. `reportResizesLate` in `e2e/gallery-layout.spec.js`
+  imitates it.
+
+## 9. When done
 
 Tell the user how to stop the server (Ctrl-C in its Terminal tab), unless they want it left running.
