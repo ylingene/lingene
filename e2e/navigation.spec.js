@@ -423,7 +423,6 @@ test("no internal link is broken", async ({ page }) => {
         const response = await page.goto(path)
         const link = `${path}, linked from ${linkedFrom}`
         expect.soft(response.status(), link).toBe(200)
-        // Links should use a page's own URL, not one that redirects to it
         expect.soft(new URL(response.url()).pathname, link).toBe(path)
 
         const linkedPaths = await page

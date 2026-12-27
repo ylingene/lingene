@@ -36,5 +36,4 @@ const NotFoundPage = () => {
 
 export default NotFoundPage
 
-// This page is shown for every unknown URL, so it has no URL of its own
 export const Head = () => <Seo hasUrl={false} />

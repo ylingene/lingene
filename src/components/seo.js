@@ -89,7 +89,6 @@ const Seo = ({
                 </>
             )}
 
-            {/* the page's only URL, for search engines and shared links */}
             {hasUrl && (
                 <>
                     <link rel="canonical" href={pageUrl} />
