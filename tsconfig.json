@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "target": "esnext",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "types": ["node"],
+        // Gatsby uses the older JSX setup, where each file imports React
+        "jsx": "react",
+        // Babel converts each file on its own, without type information
+        "isolatedModules": true,
+        // Lets TypeScript files import ones that are still JavaScript. Remove it
+        // once everything is converted.
+        "allowJs": true,
+        "skipLibCheck": true
+    },
+    // "*" is the config files in this folder
+    "include": ["*", "src", "e2e", "scripts"]
+}

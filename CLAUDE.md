@@ -9,8 +9,9 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 - `REUSE_SERVER=1 yarn test`: tests whatever is already being served on port 9000, without rebuilding. Changes made since that build aren't tested.
 - `yarn test:visual:update`: rebuilds, then replaces the saved screenshots. See below before running it.
 - `node scripts/compare-builds.mjs current=<folder> fix=<folder>`: serves builds side by side to compare by hand, and logs resizes, errors and possible crashes in each open page. Add `--lan` to open them on a phone, or `--help` for the other options. When testing is done, delete the copied builds, after checking that nothing else uses them. The `debugging-workflow` skill explains how to use it.
-- `yarn lint`: checks the JavaScript with ESLint.
+- `yarn lint`: checks the JavaScript and TypeScript with ESLint.
 - `yarn format:check`: checks formatting. `yarn format` fixes it.
+- `yarn typecheck`: checks the types in TypeScript files. Gatsby doesn't check them when it builds, so a type error won't stop `yarn test`.
 
 ## Testing rules
 
@@ -61,6 +62,7 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 - Indirect packages: run `yarn upgrade` with no package names. It can also move direct packages within their ranges, so list those in the PR. To force one version, ask before adding `resolutions` to `package.json`.
 - Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
 - To see which version is installed, use `yarn why <package>`.
+- Keep TypeScript on 6.0 until `typescript-eslint` supports version 7.
 
 ## Not covered by the tests
 

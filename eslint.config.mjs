@@ -1,6 +1,7 @@
 // `gatsby develop` doesn't use this file. It shows Gatsby's own warnings, from
-// the copy of ESLint 7 that's installed with Gatsby. Don't add an .eslintrc file
-// or "eslintConfig" in package.json: Gatsby would turn off most of its warnings.
+// the copy of ESLint 7 that's installed with Gatsby, and only for JavaScript.
+// Don't add an .eslintrc file or "eslintConfig" in package.json: Gatsby would
+// turn off most of its warnings.
 //
 // Keep ESLint on version 9 until eslint-plugin-react and eslint-plugin-jsx-a11y
 // support version 10.
@@ -13,13 +14,14 @@ import react from "eslint-plugin-react"
 import reactHooks from "eslint-plugin-react-hooks"
 import { defineConfig, globalIgnores } from "eslint/config"
 import globals from "globals"
+import tseslint from "typescript-eslint"
 
 export default defineConfig([
     includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
     // Includes the other copies of this site in .claude/worktrees
     globalIgnores(["**/.*"], "Hidden files and folders"),
     {
-        files: ["**/*.{js,jsx,mjs,cjs}"],
+        files: ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts}"],
         extends: [
             js.configs.recommended,
             react.configs.flat.recommended,
@@ -41,6 +43,17 @@ export default defineConfig([
             "react/no-unescaped-entities": ["error", { forbid: [">", "}"] }],
         },
         settings: { react: { version: "detect" } },
+    },
+    {
+        files: ["**/*.{ts,tsx,mts}"],
+        extends: [tseslint.configs.recommended],
+        rules: {
+            // Babel converts each file on its own, so it can't always tell that an
+            // import is only a type
+            "@typescript-eslint/consistent-type-imports": "error",
+            // TypeScript checks props instead
+            "react/prop-types": "off",
+        },
     },
     // Must be last. Turns off the rules that overlap with Prettier.
     prettier,
