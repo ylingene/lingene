@@ -58,8 +58,8 @@ export const useMediaQuery = (query) => {
  * which generally displays in a horizontal format.
  *
  * @param {List[object]} images - list of objects that contain info about
- * each images' image src, height, and width. Used for metadata images
- * @returns object containing src, height, and width attributes
+ * each images' image src, height, width, and alt. Used for metadata images
+ * @returns object containing src, height, width, and alt attributes
  */
 export const getMetaImage = (images) => {
     const firstHorizontalImage = images.find(({ image }) => {
@@ -67,7 +67,9 @@ export const getMetaImage = (images) => {
         return width > height
     })
     return (
-        firstHorizontalImage &&
-        firstHorizontalImage.image.childImageSharp.original
+        firstHorizontalImage && {
+            ...firstHorizontalImage.image.childImageSharp.original,
+            alt: firstHorizontalImage.alt,
+        }
     )
 }

@@ -19,14 +19,15 @@ const headerData = {
  * when sharing on social media
  *
  * @param {List[object]} posts - list of objects that contain info about
- * each posts' image src, height, and width. Used for metadata images
- * @returns object containing src, height, and width attributes
+ * each posts' image src, height, width, and alt. Used for metadata images
+ * @returns object containing src, height, width, and alt attributes
  */
 const getMetaImageFromPost = (posts) => {
     if (!posts.length) {
         return undefined
     }
-    return posts[0].frontmatter.hero.childImageSharp.original
+    const { hero, heroAlt } = posts[0].frontmatter
+    return { ...hero.childImageSharp.original, alt: heroAlt }
 }
 
 const Collections = ({ data }) => {
@@ -49,7 +50,6 @@ const CollectionsHead = ({ data }) => (
     <Seo
         title={`${headerData.sectionTitle} ${headerData.title}`}
         description={headerData.description}
-        keywords={[headerData.sectionTitle, headerData.title]}
         metaImage={getMetaImageFromPost(data.allMarkdownRemark.nodes)}
     />
 )

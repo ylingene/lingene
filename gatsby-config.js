@@ -6,7 +6,6 @@ module.exports = {
             name: `Lingene Yang`,
         },
         description: `Portfolio website of Lingene Yang. Software engineer and artist.`,
-        keywords: [`Lingene`],
         siteUrl: `https://www.lingeneyang.com`,
     },
     plugins: [

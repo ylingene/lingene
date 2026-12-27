@@ -84,14 +84,13 @@ export default CollectionTemplate
 
 const CollectionTemplateHead = ({ data }) => {
     const { excerpt, frontmatter } = data.markdownRemark
-    const { description, hero, location, title } = frontmatter
+    const { description, hero, heroAlt, title } = frontmatter
 
     return (
         <Seo
             title={title}
             description={description || excerpt}
-            keywords={[title, location, `photography`, `collection`]}
-            metaImage={hero.childImageSharp.original}
+            metaImage={{ ...hero.childImageSharp.original, alt: heroAlt }}
         />
     )
 }
@@ -108,7 +107,7 @@ CollectionTemplateHead.propTypes = {
                         original: PropTypes.object,
                     }),
                 }),
-                location: PropTypes.string,
+                heroAlt: PropTypes.string,
             }),
         }),
     }).isRequired,
@@ -131,6 +130,7 @@ export const pageQuery = graphql`
                         ...MetaImageFragment
                     }
                 }
+                heroAlt
                 location
                 photos {
                     childrenYaml {

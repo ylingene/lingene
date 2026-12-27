@@ -75,6 +75,7 @@ test.describe("link previews", () => {
             expect(await getContent("twitter:card")).toBe("summary_large_image")
             const imageUrl = await getContent("og:image")
             expect(imageUrl).toMatch(new RegExp(`^${siteMetadata.siteUrl}/`))
+            expect(await getContent("og:image:alt")).toBeTruthy()
 
             const { pathname } = new URL(imageUrl)
             const file = path.join(PUBLIC_DIR, decodeURI(pathname))
