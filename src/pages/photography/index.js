@@ -41,7 +41,6 @@ const PhotographyHead = ({ data }) => (
     <Seo
         title={`${headerData.sectionTitle} ${headerData.title}`}
         description="Lingene's photography portfolio."
-        keywords={[headerData.sectionTitle, headerData.title]}
         metaImage={getMetaImage(data.allFile.nodes[0].childrenYaml)}
     />
 )

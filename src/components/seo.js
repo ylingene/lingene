@@ -10,13 +10,7 @@ import { useLocation } from "@reach/router"
 import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-const Seo = ({
-    description,
-    hasUrl = true,
-    keywords = [],
-    metaImage,
-    title,
-}) => {
+const Seo = ({ description, hasUrl = true, metaImage, title }) => {
     const { pathname } = useLocation()
     const { site } = useStaticQuery(graphql`
         query {
@@ -24,10 +18,6 @@ const Seo = ({
                 siteMetadata {
                     title
                     description
-                    author {
-                        name
-                    }
-                    keywords
                     siteUrl
                 }
             }
@@ -39,7 +29,6 @@ const Seo = ({
     const metaDescription = (description || site.siteMetadata.description)
         .replace(/\s+/g, " ")
         .trim()
-    const metaKeywords = site.siteMetadata.keywords.concat(keywords)
     const siteTitle = site.siteMetadata.title
     const metaTitle = title || siteTitle
     const pageUrl = `${site.siteMetadata.siteUrl}${pathname}`
@@ -56,7 +45,6 @@ const Seo = ({
             <html lang="en" />
             <title>{tabTitle}</title>
             <meta name="description" content={metaDescription} />
-            <meta name="keywords" content={metaKeywords.join(",")} />
 
             {/* open graph metadata for social media cards */}
             <meta property="og:title" content={metaTitle} />
@@ -64,10 +52,6 @@ const Seo = ({
             <meta property="og:type" content="website" />
 
             {/* twitter specific metadata for cards */}
-            <meta
-                name="twitter:creator"
-                content={site.siteMetadata.author.name}
-            />
             <meta name="twitter:title" content={metaTitle} />
             <meta name="twitter:description" content={metaDescription} />
             <meta
@@ -86,6 +70,7 @@ const Seo = ({
                         property="og:image:height"
                         content={metaImage.height}
                     />
+                    <meta property="og:image:alt" content={metaImage.alt} />
                 </>
             )}
 
@@ -102,11 +87,11 @@ const Seo = ({
 Seo.propTypes = {
     description: PropTypes.string,
     hasUrl: PropTypes.bool,
-    keywords: PropTypes.arrayOf(PropTypes.string),
     metaImage: PropTypes.shape({
         src: PropTypes.string,
         height: PropTypes.number,
         width: PropTypes.number,
+        alt: PropTypes.string,
     }),
     title: PropTypes.string,
 }

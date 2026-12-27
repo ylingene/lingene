@@ -11,8 +11,10 @@ export default Index
 
 const IndexHead = ({ data }) => (
     <Seo
-        keywords={[`software`, `engineer`, `Affirm`, `artist`]}
-        metaImage={data.profilePicture.childImageSharp.original}
+        metaImage={{
+            ...data.profilePicture.childImageSharp.original,
+            alt: "Lingene Yang",
+        }}
     />
 )
 
