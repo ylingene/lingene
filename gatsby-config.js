@@ -101,7 +101,6 @@ module.exports = {
             options: {
                 excludes: [`/illustrations`],
                 createLinkInHead: false,
-                // Fragments from src/ can't be used here
                 query: `
                     {
                         site {
