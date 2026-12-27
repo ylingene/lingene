@@ -1,5 +1,5 @@
 module.exports = {
-    trailingSlash: `ignore`,
+    trailingSlash: `never`,
     siteMetadata: {
         title: `Lingene Yang`,
         author: {

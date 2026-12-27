@@ -45,6 +45,32 @@ test.describe("link previews", () => {
 
             await page.goto(pagePath)
 
+            const canonical = page.locator('link[rel="canonical"]')
+            const ogUrl = page.locator('meta[property="og:url"]')
+            if (pagePath === "/404") {
+                // Shown for every unknown URL, so it has no URL of its own
+                await expect(canonical).toHaveCount(0)
+                await expect(ogUrl).toHaveCount(0)
+            } else {
+                const url = `${siteMetadata.siteUrl}${pagePath}`
+                await expect(canonical).toHaveAttribute("href", url)
+                await expect(ogUrl).toHaveAttribute("content", url)
+            }
+
+            // GitHub Pages needs a .html copy of each page to serve it without adding
+            // a slash to its URL. The home page doesn't need one, and Gatsby makes
+            // its own 404.html, which differs.
+            const folder = path.join(PUBLIC_DIR, pagePath)
+            const copy = `${folder}.html`
+            const isCopied =
+                fs.existsSync(copy) &&
+                fs
+                    .readFileSync(copy)
+                    .equals(fs.readFileSync(path.join(folder, "index.html")))
+            expect(isCopied, `${copy} is a copy of the page`).toBe(
+                !["/", "/404"].includes(pagePath)
+            )
+
             const title = await getContent("og:title")
             expect(title).toBeTruthy()
             expect(await page.title()).toContain(title)

@@ -353,13 +353,18 @@ test("page title, description and share tags change with the page", async ({
 
         const { current, built } = await page.evaluate(async () => {
             const getTags = (doc) =>
-                [...doc.head.querySelectorAll("title, meta[content]")]
+                [
+                    ...doc.head.querySelectorAll(
+                        "title, meta[content], link[rel=canonical]"
+                    ),
+                ]
                     .map((tag) => {
                         const name =
                             tag.getAttribute("name") ||
                             tag.getAttribute("property") ||
+                            tag.rel ||
                             tag.localName
-                        return `${name}: ${tag.content || tag.textContent}`
+                        return `${name}: ${tag.content || tag.href || tag.textContent}`
                     })
                     .sort()
             const response = await fetch(window.location.href)
@@ -416,15 +421,14 @@ test("no internal link is broken", async ({ page }) => {
     const found = [{ path: "/", linkedFrom: "nowhere" }]
     for (const { path, linkedFrom } of found) {
         const response = await page.goto(path)
-        expect
-            .soft(response.status(), `${path}, linked from ${linkedFrom}`)
-            .toBe(200)
+        const link = `${path}, linked from ${linkedFrom}`
+        expect.soft(response.status(), link).toBe(200)
+        // Links should use a page's own URL, not one that redirects to it
+        expect.soft(new URL(response.url()).pathname, link).toBe(path)
 
         const linkedPaths = await page
             .locator("a[href^='/']:not(#pswp-gallery a)")
-            .evaluateAll((links) =>
-                links.map((link) => link.pathname.replace(/(.)\/$/, "$1"))
-            )
+            .evaluateAll((links) => links.map((link) => link.pathname))
         linkedPaths.forEach((linkedPath) => {
             if (!found.some((link) => link.path === linkedPath)) {
                 found.push({ path: linkedPath, linkedFrom: path })

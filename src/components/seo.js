@@ -6,10 +6,18 @@
  */
 
 import React from "react"
+import { useLocation } from "@reach/router"
 import { useStaticQuery, graphql } from "gatsby"
 import PropTypes from "prop-types"
 
-const Seo = ({ description, keywords = [], metaImage, title }) => {
+const Seo = ({
+    description,
+    hasUrl = true,
+    keywords = [],
+    metaImage,
+    title,
+}) => {
+    const { pathname } = useLocation()
     const { site } = useStaticQuery(graphql`
         query {
             site {
@@ -34,6 +42,7 @@ const Seo = ({ description, keywords = [], metaImage, title }) => {
     const metaKeywords = site.siteMetadata.keywords.concat(keywords)
     const siteTitle = site.siteMetadata.title
     const metaTitle = title || siteTitle
+    const pageUrl = `${site.siteMetadata.siteUrl}${pathname}`
 
     /**
      * The text that's shown in the browser tab
@@ -79,12 +88,21 @@ const Seo = ({ description, keywords = [], metaImage, title }) => {
                     />
                 </>
             )}
+
+            {/* the page's only URL, for search engines and shared links */}
+            {hasUrl && (
+                <>
+                    <link rel="canonical" href={pageUrl} />
+                    <meta property="og:url" content={pageUrl} />
+                </>
+            )}
         </>
     )
 }
 
 Seo.propTypes = {
     description: PropTypes.string,
+    hasUrl: PropTypes.bool,
     keywords: PropTypes.arrayOf(PropTypes.string),
     metaImage: PropTypes.shape({
         src: PropTypes.string,
