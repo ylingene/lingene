@@ -1,7 +1,7 @@
 import { GatsbyImage, getImage, getSrc } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
+import type PhotoSwipeLightbox from "photoswipe/lightbox"
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
-import PropTypes from "prop-types"
 import initializeLightbox, {
     GALLERY_ID,
     HOVER_WARM_DELAY_MS,
@@ -9,6 +9,7 @@ import initializeLightbox, {
     warmImage,
 } from "./lightbox"
 import { useGallerySize } from "./use-gallery-size"
+import type { Photo } from "../../types/photo"
 import { useMediaQuery } from "../../utils/utils"
 
 import "photoswipe/style.css"
@@ -30,17 +31,19 @@ const GALLERY_CONFIG = {
 const MOBILE_SMALL_QUERY = `(max-width: ${screen_mobile_small}px)`
 const DESKTOP_QUERY = `(min-width: ${screen_desktop}px)`
 
-const loadedPhotos = new Set()
+type Size = { height: number; width: number }
+
+const loadedPhotos = new Set<string>()
 
 /**
  * Returns mobile image sizes by using the galleryWidth as the image width
  * and scales down the corresponding height based on the image's aspect
  * ratio.
- * @param {int} galleryWidth - integer size of the parent gallery container
- * @param {*} imageDimensions - list of image dimensions, containing height and width
+ * @param galleryWidth - integer size of the parent gallery container
+ * @param imageDimensions - list of image dimensions, containing height and width
  * @returns list of objects containing height and width of each image
  */
-const getMobileImageSizes = (galleryWidth, imageDimensions) =>
+const getMobileImageSizes = (galleryWidth: number, imageDimensions: Size[]) =>
     imageDimensions.map(({ height, width }) => {
         const aspectRatio = width / height
         return {
@@ -54,15 +57,19 @@ const getMobileImageSizes = (galleryWidth, imageDimensions) =>
  * On larger screens Flickr's justified layout is used.
  * The dimensions should be used with a wrapping div around the corresponding
  * image to allocate a defined height and width for the image to resize into.
- * @param {int} galleryWidth - integer size of the parent gallery container
- * @param {boolean} isMobileSmall - whether the viewport is at or below the
+ * @param galleryWidth - integer size of the parent gallery container
+ * @param isMobileSmall - whether the viewport is at or below the
  * small mobile breakpoint
- * @param {*} images - list of GatsbyImageData images
+ * @param images - list of GatsbyImageData images
  * @returns list of objects containing the height and width for each image
  */
-const getImageLayout = (galleryWidth, isMobileSmall, images) => {
+const getImageLayout = (
+    galleryWidth: number,
+    isMobileSmall: boolean,
+    images: Photo[]
+) => {
     const imageDimensions = images.map(({ image }) => {
-        const img = getImage(image)
+        const img = getImage(image)!
         return {
             height: img.height,
             width: img.width,
@@ -102,18 +109,28 @@ const getImageLayout = (galleryWidth, isMobileSmall, images) => {
 /**
  * Gets the loading behavior of the given image. Earlier images should be loaded
  * ASAP for a better user experience (reduce Largest Contentful Paint).
- * @param {boolean} isDesktop - whether the viewport is at or above the desktop
+ * @param isDesktop - whether the viewport is at or above the desktop
  * breakpoint
- * @param {int} i - index of the photo in the gallery. Used to determine whether
+ * @param i - index of the photo in the gallery. Used to determine whether
  * to eager load the image or not.
- * @param {boolean} hasLoaded - whether the photo has loaded before
+ * @param hasLoaded - whether the photo has loaded before
  * @returns string "eager" or "lazy" denoting to eager or lazy loading the image
  */
-const getImageLoadBehavior = (isDesktop, i, hasLoaded) => {
+const getImageLoadBehavior = (
+    isDesktop: boolean | null,
+    i: number,
+    hasLoaded: boolean
+) => {
     // Eager load the first few photos depending on the screen size. Screen sizes
     // smaller than desktop will have fewer images eager loaded.
     const shouldEagerLoad = isDesktop ? i < 6 : i < 3
     return shouldEagerLoad || hasLoaded ? "eager" : "lazy"
+}
+
+type WidowProps = {
+    containerWidth: number
+    widowBoxes: Size[]
+    boxSpacing: number
 }
 
 /**
@@ -126,7 +143,7 @@ const getImageLoadBehavior = (isDesktop, i, hasLoaded) => {
  * Note: removing widows and using replacing justify-content with gap causes
  * image size issues when resizing.
  */
-const Widow = ({ containerWidth, widowBoxes, boxSpacing }) => {
+const Widow = ({ containerWidth, widowBoxes, boxSpacing }: WidowProps) => {
     const width =
         containerWidth -
         widowBoxes.reduce((acc, cur) => acc + cur.width, 0) -
@@ -134,21 +151,7 @@ const Widow = ({ containerWidth, widowBoxes, boxSpacing }) => {
     return <div style={{ width: `${(width / containerWidth) * 100}%` }} />
 }
 
-Widow.propTypes = {
-    containerWidth: PropTypes.number.isRequired,
-    widowBoxes: PropTypes.arrayOf(
-        PropTypes.shape({
-            aspectRatio: PropTypes.number,
-            height: PropTypes.number,
-            left: PropTypes.number,
-            top: PropTypes.number,
-            width: PropTypes.number,
-        })
-    ).isRequired,
-    boxSpacing: PropTypes.number.isRequired,
-}
-
-const Gallery = ({ fluidImages }) => {
+const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
     const { containerRef, width, isMobileSmall, hasResized } =
         useGallerySize(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
@@ -159,8 +162,9 @@ const Gallery = ({ fluidImages }) => {
             : null
     }, [fluidImages, width, isMobileSmall])
 
-    const lightboxRef = useRef(null)
-    const hoverTimer = useRef(null)
+    const lightboxRef = useRef<PhotoSwipeLightbox>(null)
+    // `null!` because clearTimeout accepts null, but its types don't
+    const hoverTimer = useRef<ReturnType<typeof setTimeout>>(null!)
 
     useEffect(() => {
         const lightbox = initializeLightbox()
@@ -180,8 +184,8 @@ const Gallery = ({ fluidImages }) => {
     // when going back to a gallery. It makes resizing lag, so it's only used until then.
     // Set here because GatsbyImage always uses "async".
     useLayoutEffect(() => {
-        containerRef.current
-            .querySelectorAll("[data-main-image]")
+        containerRef
+            .current!.querySelectorAll<HTMLImageElement>("[data-main-image]")
             .forEach((image) => {
                 image.decoding = "sync"
                 // Photos can already be "async" here, but Firefox can still treat them
@@ -190,8 +194,8 @@ const Gallery = ({ fluidImages }) => {
             })
     }, [containerRef, fluidImages, hasResized])
 
-    const warm = (i) => warmImage(lightboxRef.current, i)
-    const handlePointerEnter = (e, i) => {
+    const warm = (i: number) => warmImage(lightboxRef.current, i)
+    const handlePointerEnter = (e: React.PointerEvent, i: number) => {
         // Touch warms the image immediately while mouse pointers have a short delay to
         // skip warming on thumbnails that the pointer quickly passes over.
         if (e.pointerType !== "mouse") return warm(i)
@@ -204,7 +208,7 @@ const Gallery = ({ fluidImages }) => {
             className={galleryContainer}
             id={GALLERY_ID}
             onLoadCapture={(e) =>
-                loadedPhotos.add(e.target.getAttribute("src"))
+                loadedPhotos.add((e.target as Element).getAttribute("src")!)
             }
         >
             {/* useGallerySize watches this instead of the gallery. A ResizeObserver
@@ -236,20 +240,20 @@ const Gallery = ({ fluidImages }) => {
                             // rows from moving. Photos fill this space, to keep the
                             // gaps even.
                             style={{
-                                width: `${(box.width / width) * 100}%`,
+                                width: `${(box.width / width!) * 100}%`,
                                 height: box.height,
                                 marginBottom: GALLERY_CONFIG.boxSpacing,
                             }}
                         >
                             <GatsbyImage
-                                image={getImage(image)}
+                                image={getImage(image)!}
                                 alt={alt}
                                 style={{ height: "100%" }}
                                 objectPosition="top"
                                 loading={getImageLoadBehavior(
                                     isDesktop,
                                     i,
-                                    loadedPhotos.has(getSrc(image))
+                                    loadedPhotos.has(getSrc(image)!)
                                 )}
                             />
                         </a>
@@ -259,7 +263,7 @@ const Gallery = ({ fluidImages }) => {
                 galleryLayout.widowCount > 0 &&
                 galleryLayout.widowCount < fluidImages.length && (
                     <Widow
-                        containerWidth={width}
+                        containerWidth={width!}
                         widowBoxes={galleryLayout.boxes.slice(
                             galleryLayout.boxes.length -
                                 galleryLayout.widowCount
@@ -269,41 +273,6 @@ const Gallery = ({ fluidImages }) => {
                 )}
         </div>
     )
-}
-
-Gallery.propTypes = {
-    fluidImages: PropTypes.arrayOf(
-        PropTypes.shape({
-            alt: PropTypes.string.isRequired,
-            type: PropTypes.string,
-            image: PropTypes.shape(
-                {
-                    id: PropTypes.string.isRequired,
-                    childImageSharp: PropTypes.shape({
-                        gatsbyImageData: PropTypes.shape({
-                            height: PropTypes.number,
-                            images: PropTypes.shape({
-                                fallback: PropTypes.shape({
-                                    src: PropTypes.string,
-                                    srcSet: PropTypes.string,
-                                    sizes: PropTypes.string,
-                                }),
-                                sources: PropTypes.arrayOf(
-                                    PropTypes.shape({
-                                        srcSet: PropTypes.string,
-                                        type: PropTypes.string,
-                                        sizes: PropTypes.string,
-                                    })
-                                ),
-                            }),
-                            layout: PropTypes.string,
-                            width: PropTypes.number,
-                        }).isRequired,
-                    }).isRequired,
-                }.isRequired
-            ),
-        })
-    ).isRequired,
 }
 
 export default Gallery
