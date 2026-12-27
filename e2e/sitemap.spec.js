@@ -1,7 +1,7 @@
 import fs from "fs"
 import path from "path"
 import { test, expect } from "@playwright/test"
-import { siteMetadata } from "../gatsby-config"
+import gatsbyConfig from "../gatsby-config"
 import {
     PUBLIC_DIR,
     blockPhotoDownloads,
@@ -12,6 +12,8 @@ import {
     pagePaths,
     photographyPhotos,
 } from "./helpers"
+
+const { siteMetadata } = gatsbyConfig
 
 const PAGES_NOT_LISTED = ["/404", "/illustrations"]
 

@@ -1,4 +1,4 @@
-// Icons become React components. See onCreateWebpackConfig in gatsby-node.js.
+// Icons become React components. See onCreateWebpackConfig in gatsby-node.ts.
 declare module "*.svg" {
     import type { FunctionComponent, SVGProps } from "react"
 

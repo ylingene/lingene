@@ -5,10 +5,14 @@ import "@fontsource/roboto" // Default weight 400.
 
 import "./src/styles/global.scss"
 
+import type { GatsbySSR } from "gatsby"
 import React from "react"
 import Layout from "./src/components/layout/layout"
 
 // Wraps every page in a component
-export const wrapPageElement = ({ element, props }) => {
+export const wrapPageElement: GatsbySSR["wrapPageElement"] = ({
+    element,
+    props,
+}) => {
     return <Layout {...props}>{element}</Layout>
 }

@@ -1,4 +1,29 @@
-module.exports = {
+import type { GatsbyConfig } from "gatsby"
+import type { IGatsbyImageData } from "gatsby-plugin-image"
+
+type Gallery = {
+    childrenYaml: {
+        image: { childImageSharp: { gatsbyImageData: IGatsbyImageData } }
+    }[]
+}
+
+/** Matches the query in the gatsby-plugin-sitemap options */
+type SitemapQuery = {
+    site: { siteMetadata: { siteUrl: string } }
+    allSitePage: { nodes: { path: string }[] }
+    allMarkdownRemark: {
+        nodes: {
+            fields: { slug: string }
+            /** Null in collections without a gallery */
+            frontmatter: { photos: Gallery | null }
+        }[]
+    }
+    allFile: { nodes: Gallery[] }
+}
+
+type SitemapPage = { path: string; photos: Gallery["childrenYaml"] }
+
+export default {
     trailingSlash: `never`,
     siteMetadata: {
         title: `Lingene Yang`,
@@ -148,8 +173,14 @@ module.exports = {
                         }
                     }
                 `,
-                resolvePages: ({ allSitePage, allMarkdownRemark, allFile }) => {
-                    const galleries = { "/photography": allFile.nodes[0] }
+                resolvePages: ({
+                    allSitePage,
+                    allMarkdownRemark,
+                    allFile,
+                }: SitemapQuery): SitemapPage[] => {
+                    const galleries: Record<string, Gallery | null> = {
+                        "/photography": allFile.nodes[0],
+                    }
                     allMarkdownRemark.nodes.forEach(
                         ({ fields, frontmatter }) => {
                             galleries[fields.slug] = frontmatter.photos
@@ -161,14 +192,14 @@ module.exports = {
                         photos: galleries[path]?.childrenYaml || [],
                     }))
                 },
-                serialize: ({ path, photos }) => ({
+                serialize: ({ path, photos }: SitemapPage) => ({
                     url: path,
                     img: photos.map(({ image }) => ({
                         url: image.childImageSharp.gatsbyImageData.images
-                            .fallback.src,
+                            .fallback!.src,
                     })),
                 }),
             },
         },
     ],
-}
+} satisfies GatsbyConfig
