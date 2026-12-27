@@ -25,10 +25,11 @@ const PAGES_WITH_LARGE_IMAGE = [
 // Sites that show link previews read the built HTML without running JavaScript
 test.use({ javaScriptEnabled: false })
 
-const getImageSize = async (file) => {
+const getImageSize = async (file: string) => {
     const { width, height, orientation } = await sharp(file).metadata()
-    // Orientations 5 and up mean the photo is stored on its side
-    return orientation >= 5
+    // Orientations 5 and up mean the photo is stored on its side. Photos without one
+    // aren't, and `undefined >= 5` is false.
+    return orientation! >= 5
         ? { width: height, height: width }
         : { width, height }
 }
@@ -38,7 +39,7 @@ test.describe("link previews", () => {
 
     pagePaths.forEach((pagePath) => {
         test(`tags on ${pagePath}`, async ({ page }) => {
-            const getContent = (name) =>
+            const getContent = (name: string) =>
                 page
                     .locator(`meta[name="${name}"], meta[property="${name}"]`)
                     .getAttribute("content")
@@ -58,7 +59,7 @@ test.describe("link previews", () => {
 
             const title = await getContent("og:title")
             expect(title).toBeTruthy()
-            expect(await page.title()).toContain(title)
+            expect(await page.title()).toContain(title!)
             expect(await getContent("twitter:title")).toBe(title)
 
             const description = await getContent("description")
@@ -79,7 +80,7 @@ test.describe("link previews", () => {
             expect(imageUrl).toMatch(new RegExp(`^${siteMetadata.siteUrl}/`))
             expect(await getContent("og:image:alt")).toBeTruthy()
 
-            const { pathname } = new URL(imageUrl)
+            const { pathname } = new URL(imageUrl!)
             const file = path.join(PUBLIC_DIR, decodeURI(pathname))
             expect(fs.existsSync(file), `${file} exists`).toBe(true)
             expect({

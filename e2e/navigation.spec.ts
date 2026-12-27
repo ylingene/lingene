@@ -1,6 +1,7 @@
 import fs from "fs"
 import path from "path"
 import { test, expect } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import {
     MOBILE,
     PUBLIC_DIR,
@@ -13,14 +14,27 @@ import {
     pagePaths,
     photographyPhotos,
 } from "./helpers"
+import type { Collection } from "./helpers"
 
-const getLink = (page, name) => page.getByRole("link", { name, exact: true })
+// What the tests record inside the page
+declare global {
+    interface Window {
+        frameCounts: { total: number; empty: number }
+        /** Every scroll position each gallery is shown at, by title */
+        scrollPositions: Record<string, number[]>
+        photoWidths: Set<number>
+        isSameLoad: boolean
+    }
+}
 
-const expectHeading = (page, name) =>
+const getLink = (page: Page, name: string) =>
+    page.getByRole("link", { name, exact: true })
+
+const expectHeading = (page: Page, name: string) =>
     expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 
 // A collection's location is also a heading and can match its title (Taiwan)
-const expectCollectionTitle = (page, { title }) =>
+const expectCollectionTitle = (page: Page, { title }: Collection) =>
     expect(page.getByRole("heading", { level: 1 })).toHaveText(title)
 
 test.beforeEach(({ page }) => blockPhotoDownloads(page))
@@ -51,13 +65,15 @@ test("header links lead to their pages", async ({ page }) => {
 test.describe("mobile menu", { tag: "@webkit" }, () => {
     test.use({ viewport: MOBILE })
 
-    const getMenuButton = (page) => page.getByRole("button", { name: "Menu" })
-    const getScrollPosition = (page) => page.evaluate(() => window.scrollY)
+    const getMenuButton = (page: Page) =>
+        page.getByRole("button", { name: "Menu" })
+    const getScrollPosition = (page: Page) =>
+        page.evaluate(() => window.scrollY)
 
     // The closed menu is hidden, so it can't be found by role
-    const getMenu = (page) => page.locator("#mobile-menu")
+    const getMenu = (page: Page) => page.locator("#mobile-menu")
 
-    const expectMenuOpen = async (page) => {
+    const expectMenuOpen = async (page: Page) => {
         await expect(getMenuButton(page)).toHaveAttribute(
             "aria-expanded",
             "true"
@@ -66,7 +82,7 @@ test.describe("mobile menu", { tag: "@webkit" }, () => {
         await expect(getMenu(page)).toHaveCSS("visibility", "visible")
         await expect(page.locator("body")).toHaveCSS("overflow-y", "hidden")
     }
-    const expectMenuClosed = async (page) => {
+    const expectMenuClosed = async (page: Page) => {
         await expect(getMenuButton(page)).toHaveAttribute(
             "aria-expanded",
             "false"
@@ -172,31 +188,32 @@ test("previous and next links go through every collection", async ({
 })
 
 test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
-    const expectGallery = async (page, collection) => {
+    const expectGallery = async (page: Page, collection: Collection) => {
         await expectCollectionTitle(page, collection)
         await expect(getPhotoImages(page)).toHaveCount(collection.photos.length)
     }
 
     // Gatsby saves the scroll position a frame after scrolling
-    const waitForFrames = (page) =>
+    const waitForFrames = (page: Page) =>
         page.evaluate(async () => {
             const nextFrame = () => new Promise(requestAnimationFrame)
             await nextFrame()
             await nextFrame()
         })
 
-    const scrollTo = async (page, position) => {
+    const scrollTo = async (page: Page, position: number) => {
         await page.evaluate((y) => window.scrollTo(0, y), position)
         await waitForFrames(page)
     }
 
-    const expectScrollPosition = (page, position) =>
+    const expectScrollPosition = (page: Page, position: number) =>
         expect
             .poll(() => page.evaluate(() => Math.round(window.scrollY)))
             .toBe(position)
 
     // Playwright's click() would scroll to the link first
-    const clickWithoutScrolling = (link) => link.evaluate((el) => el.click())
+    const clickWithoutScrolling = (link: Locator) =>
+        link.evaluate((el: HTMLElement) => el.click())
 
     test("photos don't flash when going back and forward", async ({ page }) => {
         const [newer, older] = collections
@@ -250,7 +267,8 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
             const checkFrame = () => {
                 const title = document.querySelector("h1")?.textContent
                 const position = Math.round(window.scrollY)
-                const positions = (window.scrollPositions[title] ??= [])
+                // Without a title the key is "undefined", which fails the check below
+                const positions = (window.scrollPositions[title!] ??= [])
                 if (!positions.includes(position)) positions.push(position)
                 requestAnimationFrame(checkFrame)
             }
@@ -349,16 +367,22 @@ test("page title, description and share tags change with the page", async ({
     page,
 }) => {
     // Compares all tags with the page's built HTML (checked in
-    // share-tags.spec.js), so tags that weren't removed from the previous page
+    // share-tags.spec.ts), so tags that weren't removed from the previous page
     // also fail the test
-    const expectTagsOf = async (title) => {
+    const expectTagsOf = async (title: string) => {
         await expect(page).toHaveTitle(title)
         await expect(page.locator("html")).toHaveAttribute("lang", "en")
 
         const { current, built } = await page.evaluate(async () => {
-            const getTags = (doc) =>
+            // Each kind of tag only has some of these
+            type Tag = HTMLElement & {
+                content?: string
+                href?: string
+                rel?: string
+            }
+            const getTags = (doc: Document) =>
                 [
-                    ...doc.head.querySelectorAll(
+                    ...doc.head.querySelectorAll<Tag>(
                         "title, meta[content], link[rel=canonical]"
                     ),
                 ]
@@ -426,12 +450,14 @@ test("no internal link is broken", async ({ page }) => {
     for (const { path, linkedFrom } of found) {
         const response = await page.goto(path)
         const link = `${path}, linked from ${linkedFrom}`
-        expect.soft(response.status(), link).toBe(200)
-        expect.soft(new URL(response.url()).pathname, link).toBe(path)
+        expect.soft(response!.status(), link).toBe(200)
+        expect.soft(new URL(response!.url()).pathname, link).toBe(path)
 
         const linkedPaths = await page
             .locator("a[href^='/']:not(#pswp-gallery a)")
-            .evaluateAll((links) => links.map((link) => link.pathname))
+            .evaluateAll((links: HTMLAnchorElement[]) =>
+                links.map((link) => link.pathname)
+            )
         linkedPaths.forEach((linkedPath) => {
             if (!found.some((link) => link.path === linkedPath)) {
                 found.push({ path: linkedPath, linkedFrom: path })
@@ -462,7 +488,7 @@ test("every page except home and 404 has a .html copy, so GitHub Pages doesn't a
 
 test("unknown URLs show the not found page", async ({ page }) => {
     const response = await page.goto("/this-page-does-not-exist")
-    expect(response.status()).toBe(404)
+    expect(response!.status()).toBe(404)
     await expectHeading(page, "Not Found")
 
     await getLink(page, "here").click()

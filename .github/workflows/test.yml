@@ -86,7 +86,7 @@ jobs:
             - name: Identify the photos
               id: photos
               env:
-                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js', 'gatsby-*.ts', 'gatsby-*.tsx') }}
+                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.ts', 'gatsby-*.tsx') }}
               run: |
                   key=$(scripts/photos-key.sh)
                   {
