@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
@@ -11,7 +12,7 @@ import {
     photographyPhotos,
 } from "./helpers"
 
-const openPhotography = (page) =>
+const openPhotography = (page: Page) =>
     openGallery(page, "/photography", photographyPhotos.length)
 
 /**
@@ -19,8 +20,8 @@ const openPhotography = (page) =>
  * and which one it chose, how many pixels wide the photo is shown, and how many
  * pixels wide the image's `sizes` attribute asks the file to be.
  */
-const measureFiles = (page) =>
-    getPhotoImages(page).evaluateAll((images) =>
+const measureFiles = (page: Page) =>
+    getPhotoImages(page).evaluateAll((images: HTMLImageElement[]) =>
         images.map((image) => {
             // e.g. "/small.jpg 450w, /large.jpg 900w"
             const files = image.srcset.split(",").map((file) => {
@@ -34,10 +35,10 @@ const measureFiles = (page) =>
                 .map((rule) =>
                     rule
                         .trim()
-                        .match(/^(?:(\(.+\)) )?(\S+)$/)
+                        .match(/^(?:(\(.+\)) )?(\S+)$/)!
                         .slice(1)
                 )
-                .find(([media]) => !media || window.matchMedia(media).matches)
+                .find(([media]) => !media || window.matchMedia(media).matches)!
             const ruler = document.createElement("div")
             ruler.style.width = size
             document.body.append(ruler)
@@ -55,12 +56,14 @@ const measureFiles = (page) =>
     )
 
 // Photos further down only download once they're scrolled to
-const scrollToEachImage = async (images) => {
+const scrollToEachImage = async (images: Locator) => {
     for (const image of await images.all()) {
         await image.scrollIntoViewIfNeeded()
         await expect
             .poll(() =>
-                image.evaluate((img) => img.complete && !!img.currentSrc)
+                image.evaluate(
+                    (img: HTMLImageElement) => img.complete && !!img.currentSrc
+                )
             )
             .toBe(true)
     }
@@ -82,8 +85,9 @@ test.describe("photos that load right away", () => {
             )
             await expect
                 .poll(() =>
-                    getPhotoImages(page).evaluateAll((images) =>
-                        images.map((image) => image.loading)
+                    getPhotoImages(page).evaluateAll(
+                        (images: HTMLImageElement[]) =>
+                            images.map((image) => image.loading)
                     )
                 )
                 .toEqual(expected)
@@ -97,17 +101,17 @@ test.describe("photos that load right away", () => {
             const eagerCount = 6
             const loadedCount = 8
             const getLoading = () =>
-                getPhotoImages(page).evaluateAll((images) =>
+                getPhotoImages(page).evaluateAll((images: HTMLImageElement[]) =>
                     images.map((image) => image.loading)
                 )
-            const expectedLoading = (count) =>
+            const expectedLoading = (count: number) =>
                 photographyPhotos.map((_, i) => (i < count ? "eager" : "lazy"))
 
             const allowed = photographyPhotos
                 .slice(0, loadedCount)
                 .map(({ fileName }) => fileName)
             await page.route(/\.jpg$/, (route) =>
-                allowed.includes(route.request().url().split("/").pop())
+                allowed.includes(route.request().url().split("/").pop()!)
                     ? route.continue()
                     : route.abort()
             )
@@ -117,7 +121,11 @@ test.describe("photos that load right away", () => {
                 const image = getPhotoImages(page).nth(i)
                 await image.scrollIntoViewIfNeeded()
                 await expect
-                    .poll(() => image.evaluate((img) => img.naturalWidth))
+                    .poll(() =>
+                        image.evaluate(
+                            (img: HTMLImageElement) => img.naturalWidth
+                        )
+                    )
                     .toBeGreaterThan(0)
             }
             expect(await getLoading(), "before leaving").toEqual(
@@ -136,7 +144,7 @@ test.describe("photos that load right away", () => {
                 expectedLoading(loadedCount)
             )
             const getDecoding = () =>
-                getPhotoImages(page).evaluateAll((images) =>
+                getPhotoImages(page).evaluateAll((images: HTMLImageElement[]) =>
                     images.map((image) => image.decoding)
                 )
             expect(await getDecoding(), "after going back").toEqual(
@@ -162,7 +170,7 @@ test.describe("every image loads", () => {
     ]
     pages.forEach(({ path, count }) => {
         test(`on ${path}`, async ({ page }) => {
-            const failed = []
+            const failed: string[] = []
             page.on("requestfailed", (request) => {
                 if (request.resourceType() === "image") {
                     failed.push(request.url())
@@ -181,8 +189,11 @@ test.describe("every image loads", () => {
             await scrollToEachImage(images)
 
             expect(failed).toEqual([])
-            const brokenImages = await images.evaluateAll((imgs) =>
-                imgs.filter((img) => !img.naturalWidth).map((img) => img.src)
+            const brokenImages = await images.evaluateAll(
+                (imgs: HTMLImageElement[]) =>
+                    imgs
+                        .filter((img) => !img.naturalWidth)
+                        .map((img) => img.src)
             )
             expect(brokenImages).toEqual([])
         })
@@ -242,11 +253,12 @@ test("photos don't get their own GPU layers, which crash iPhones when zooming", 
     await page.setViewportSize(MOBILE)
     await openPhotography(page)
 
-    const styles = await getPhotoImages(page).evaluateAll((images) =>
-        images.map((image) => {
-            const { transform, willChange } = getComputedStyle(image)
-            return `transform: ${transform}; will-change: ${willChange}`
-        })
+    const styles = await getPhotoImages(page).evaluateAll(
+        (images: HTMLImageElement[]) =>
+            images.map((image) => {
+                const { transform, willChange } = getComputedStyle(image)
+                return `transform: ${transform}; will-change: ${willChange}`
+            })
     )
     expect([...new Set(styles)]).toEqual(["transform: none; will-change: auto"])
 })

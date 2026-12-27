@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import type { Page, ViewportSize } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
@@ -11,6 +12,21 @@ import {
     openGallery,
     photographyPhotos,
 } from "./helpers"
+import type { Gallery } from "./helpers"
+
+// What the tests record inside the page. See recordLayouts and reportResizesLate.
+declare global {
+    interface Window {
+        getHeight: () => number
+        countRows: () => number
+        rowCounts: number[]
+        layoutCount: number
+        heightBeforeLayout: number
+        misfitBeforeLayout: number
+        layoutsBeforeReport: number
+        isResizeReported: boolean
+    }
+}
 
 const PHOTO_GAP = 5
 const MAX_CROP_PERCENT = 2
@@ -32,14 +48,19 @@ const WIDTHS = [
 ]
 
 // Two sizes to go back and forth between
-const PHONE_ROTATION = [MOBILE, { width: MOBILE.height, height: MOBILE.width }]
-const WINDOW_RESIZE = [DESKTOP, { width: 1000, height: 700 }]
+type SizePair = [ViewportSize, ViewportSize]
+const PHONE_ROTATION: SizePair = [
+    MOBILE,
+    { width: MOBILE.height, height: MOBILE.width },
+]
+const WINDOW_RESIZE: SizePair = [DESKTOP, { width: 1000, height: 700 }]
 
 const largestCollection = collections.reduce((largest, collection) =>
     collection.photos.length > largest.photos.length ? collection : largest
 )
 
-const resizeTo = (page, width) => page.setViewportSize({ width, height: 900 })
+const resizeTo = (page: Page, width: number) =>
+    page.setViewportSize({ width, height: 900 })
 
 /**
  * Measures the gallery and groups its photos into rows.
@@ -47,14 +68,17 @@ const resizeTo = (page, width) => page.setViewportSize({ width, height: 900 })
  * A photo is cropped when the space it's given has a different shape than the
  * photo. The part that doesn't fit is hidden or covered by the next photo.
  */
-const measureGallery = async (page) => {
+const measureGallery = async (page: Page) => {
     const photos = await getPhotos(page).evaluateAll((links) =>
         links.map((link) => {
             const { left, right, top, bottom, width, height } =
                 link.getBoundingClientRect()
-            const image = link.querySelector("img[data-main-image]")
+            const image = link.querySelector<HTMLImageElement>(
+                "img[data-main-image]"
+            )!
             const photoShape =
-                image.getAttribute("width") / image.getAttribute("height")
+                Number(image.getAttribute("width")) /
+                Number(image.getAttribute("height"))
             const shownShape = width / height
             const shownPart =
                 Math.min(photoShape, shownShape) /
@@ -64,7 +88,7 @@ const measureGallery = async (page) => {
         })
     )
 
-    const rows = []
+    const rows: (typeof photos)[] = []
     photos.forEach((photo) => {
         const row = rows[rows.length - 1]
         if (row && Math.abs(row[0].top - photo.top) < 1) {
@@ -76,10 +100,10 @@ const measureGallery = async (page) => {
     return { photos, rows }
 }
 
-const getRowLengths = async (page) =>
+const getRowLengths = async (page: Page) =>
     (await measureGallery(page)).rows.map((row) => row.length)
 
-const countRows = (page) => page.evaluate(() => window.countRows())
+const countRows = (page: Page) => page.evaluate(() => window.countRows())
 
 /**
  * Records what happens to a gallery when the window is resized:
@@ -90,23 +114,25 @@ const countRows = (page) => page.evaluate(() => window.countRows())
  * - window.heightBeforeLayout: the gallery's height
  * - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
  */
-const recordLayouts = (page) =>
+const recordLayouts = (page: Page) =>
     page.evaluate(() => {
         window.layoutCount = 0
         new MutationObserver(() => window.layoutCount++).observe(
-            document.querySelector("#pswp-gallery"),
+            document.querySelector("#pswp-gallery")!,
             { subtree: true, attributeFilter: ["style"] }
         )
 
         window.getHeight = () =>
-            document.querySelector("#pswp-gallery").offsetHeight
+            document.querySelector<HTMLElement>("#pswp-gallery")!.offsetHeight
         // Each photo should be as tall as the link around it, which is its space in
         // the row. A taller photo covers the gap below, and a shorter one widens it.
         // Returns the biggest difference in the gallery, in px.
         const getMisfit = () => {
             const links = [...document.querySelectorAll("#pswp-gallery > a")]
             const misfits = links.map((link) => {
-                const image = link.querySelector("img[data-main-image]")
+                const image = link.querySelector<HTMLImageElement>(
+                    "img[data-main-image]"
+                )!
                 return Math.abs(
                     image.getBoundingClientRect().height -
                         link.getBoundingClientRect().height
@@ -141,7 +167,7 @@ const recordLayouts = (page) =>
         requestAnimationFrame(onFrame)
     })
 
-const getRowStarts = async (page) => {
+const getRowStarts = async (page: Page) => {
     let photoCount = 0
     return (await getRowLengths(page)).map((length) => {
         photoCount += length
@@ -149,7 +175,7 @@ const getRowStarts = async (page) => {
     })
 }
 
-const scrollToMiddle = async (page, photoIndex) => {
+const scrollToMiddle = async (page: Page, photoIndex: number) => {
     // The gallery ignores scroll events for 0.5 s after its width changes
     await page.waitForTimeout(600)
     await getPhotos(page)
@@ -162,7 +188,7 @@ const scrollToMiddle = async (page, photoIndex) => {
         })
 }
 
-const getTop = (page, photoIndex) =>
+const getTop = (page: Page, photoIndex: number) =>
     getPhotos(page)
         .nth(photoIndex)
         .evaluate((link) => link.getBoundingClientRect().top)
@@ -175,22 +201,22 @@ const getTop = (page, photoIndex) =>
  * depend on when resizes are reported. Something similar was seen in Chrome 160 and
  * Firefox Focus 155 on iOS 27.2.1 in December 2026.
  */
-const reportResizesLate = (page) =>
+const reportResizesLate = (page: Page) =>
     page.evaluate(() => {
         const { get: getHeight } = Object.getOwnPropertyDescriptor(
             window,
             "innerHeight"
-        )
+        )!
         let height = window.innerHeight
         Object.defineProperty(window, "innerHeight", { get: () => height })
 
-        const onResize = (e) => {
+        const onResize = (e: Event) => {
             if (!e.isTrusted) return
             e.stopImmediatePropagation()
             window.scrollBy(0, 2000)
             setTimeout(async () => {
                 window.layoutsBeforeReport = window.layoutCount
-                height = getHeight.call(window)
+                height = getHeight!.call(window)
                 window.dispatchEvent(new Event("resize"))
                 await new Promise(requestAnimationFrame)
                 window.scrollBy(0, 700)
@@ -203,13 +229,17 @@ const reportResizesLate = (page) =>
         window.addEventListener("resize", onResize, { capture: true })
     })
 
-const expectTidyRows = async (page, width, photoCount) => {
+const expectTidyRows = async (
+    page: Page,
+    width: number,
+    photoCount: number
+) => {
     await expect(getPhotos(page)).toHaveCount(photoCount)
 
     // The gallery rearranges shortly after a resize, so try until it's settled
     await expect(async () => {
         const { rows } = await measureGallery(page)
-        const gallery = await page.locator("#pswp-gallery").boundingBox()
+        const gallery = (await page.locator("#pswp-gallery").boundingBox())!
 
         // The last row can have fewer photos, so it doesn't have to be full
         rows.slice(0, -1).forEach((row, i) => {
@@ -251,7 +281,7 @@ const expectTidyRows = async (page, width, photoCount) => {
     expect(sidewaysScroll, "sideways scroll").toBe(0)
 }
 
-const expectNoCropping = (page) =>
+const expectNoCropping = (page: Page) =>
     expect
         .poll(
             async () => {
@@ -272,16 +302,16 @@ const expectNoCropping = (page) =>
  * 2. Pick two photos that are likely to lose their place.
  * 3. Scroll to each one, change the size and back twice, and check where it is.
  *
- * @param {Page} page - Playwright page
- * @param {{path: string, photos: Array}} gallery - gallery to open
- * @param {Array} sizes - the size to start at, and the size to change to and back from
- * @param {{isLate: boolean}} options - isLate uses reportResizesLate
+ * @param page - Playwright page
+ * @param gallery - gallery to open
+ * @param sizes - the size to start at, and the size to change to and back from
+ * @param options - isLate uses reportResizesLate
  */
 const expectKeepsPlace = async (
-    page,
-    { path, photos },
-    [size, otherSize],
-    { isLate } = {}
+    page: Page,
+    { path, photos }: Gallery,
+    [size, otherSize]: SizePair,
+    { isLate }: { isLate?: boolean } = {}
 ) => {
     const errors = collectErrors(page, {
         ignorePhotoDownloads: true,
@@ -289,7 +319,7 @@ const expectKeepsPlace = async (
 
     // Changes the size, then checks that the rows are tidy and were laid out only once.
     // If the resize is reported late, that has to happen before the report.
-    const changeSize = async (newSize) => {
+    const changeSize = async (newSize: ViewportSize) => {
         await page.evaluate(() => {
             window.layoutCount = 0
             window.isResizeReported = false
@@ -362,7 +392,7 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
         })
     })
 
-    const galleries = [
+    const galleries: Gallery[] = [
         largestCollection,
         nostalgia,
         {
