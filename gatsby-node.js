@@ -5,7 +5,7 @@ const { createFilePath } = require(`gatsby-source-filesystem`)
 exports.createPages = async ({ graphql, actions }) => {
     const { createPage } = actions
 
-    const collection = path.resolve(`./src/templates/collection-post.js`)
+    const collection = path.resolve(`./src/templates/collection-post.tsx`)
     const result = await graphql(`
         {
             allMarkdownRemark(

@@ -29,7 +29,7 @@ X first") — do those before running the script.
   the image when it's renumbered).
 - Images are referenced outside their gallery: `content/collections/*/index.md` (`hero:`),
   `content/galleries/photography.yaml` (reuses images from other galleries), and `src/` (e.g.
-  `src/pages/404.js`). The script updates these.
+  `src/pages/404.tsx`). The script updates these.
 - File names must stay unique — the image id is used as a React key.
 
 ## Steps

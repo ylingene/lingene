@@ -7,8 +7,10 @@ import {
     ILLUSTRATIONS,
     PHOTOGRAPHY,
 } from "./defs"
+import type { LocationProps } from "../types/location"
+import type { Photo } from "../types/photo"
 
-export const getPage = (location) => {
+export const getPage = (location: LocationProps["location"]) => {
     const path = location.pathname
     if (path.indexOf(COLLECTIONS) !== -1) {
         return COLLECTIONS
@@ -32,13 +34,13 @@ export const getPage = (location) => {
  * reports the zoomed visual viewport in innerWidth). The listener also only
  * fires when the query flips, not on every resize event.
  *
- * @param {string} query - media query, e.g. "(max-width: 400px)"
- * @returns {boolean|null} whether the query matches; null during Gatsby SSR and
+ * @param query - media query, e.g. "(max-width: 400px)"
+ * @returns whether the query matches; null during Gatsby SSR and
  * hydration
  */
-export const useMediaQuery = (query) => {
+export const useMediaQuery = (query: string): boolean | null => {
     const subscribe = useCallback(
-        (onChange) => {
+        (onChange: () => void) => {
             const mediaQueryList = window.matchMedia(query)
             mediaQueryList.addEventListener("change", onChange)
             return () => mediaQueryList.removeEventListener("change", onChange)
@@ -57,11 +59,11 @@ export const useMediaQuery = (query) => {
  * This image will be used for the metadata image tags when sharing on social media,
  * which generally displays in a horizontal format.
  *
- * @param {List[object]} images - list of objects that contain info about
+ * @param images - list of objects that contain info about
  * each images' image src, height, width, and alt. Used for metadata images
  * @returns object containing src, height, width, and alt attributes
  */
-export const getMetaImage = (images) => {
+export const getMetaImage = (images: Photo[]) => {
     const firstHorizontalImage = images.find(({ image }) => {
         const { height, width } = image.childImageSharp.original
         return width > height

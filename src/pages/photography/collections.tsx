@@ -1,12 +1,14 @@
 import React from "react"
-import { graphql } from "gatsby"
-import PropTypes from "prop-types"
+import { graphql, type HeadProps, type PageProps } from "gatsby"
 
 import { ACCENT_RED } from "../../utils/defs"
 import Seo from "../../components/seo"
-import Collection from "../../components/collection/collection"
+import Collection, {
+    type CollectionPostData,
+} from "../../components/collection/collection"
+import type { HeaderProps } from "../../components/header/header"
 
-const headerData = {
+const headerData: HeaderProps = {
     accentColor: ACCENT_RED,
     title: "Collections",
     sectionTitle: "Photography",
@@ -18,11 +20,11 @@ const headerData = {
  * Gets the first post's image data to be used for the metadata image tags
  * when sharing on social media
  *
- * @param {List[object]} posts - list of objects that contain info about
+ * @param posts - list of objects that contain info about
  * each posts' image src, height, width, and alt. Used for metadata images
  * @returns object containing src, height, width, and alt attributes
  */
-const getMetaImageFromPost = (posts) => {
+const getMetaImageFromPost = (posts: CollectionPostData[]) => {
     if (!posts.length) {
         return undefined
     }
@@ -30,23 +32,15 @@ const getMetaImageFromPost = (posts) => {
     return { ...hero.childImageSharp.original, alt: heroAlt }
 }
 
-const Collections = ({ data }) => {
+const Collections = ({ data }: PageProps<CollectionsData>) => {
     const posts = data.allMarkdownRemark.nodes
 
     return <Collection headerData={headerData} posts={posts} />
 }
 
-Collections.propTypes = {
-    data: PropTypes.shape({
-        allMarkdownRemark: PropTypes.shape({
-            nodes: PropTypes.arrayOf(PropTypes.object),
-        }),
-    }).isRequired,
-}
-
 export default Collections
 
-const CollectionsHead = ({ data }) => (
+const CollectionsHead = ({ data }: HeadProps<CollectionsData>) => (
     <Seo
         title={`${headerData.sectionTitle} ${headerData.title}`}
         description={headerData.description}
@@ -54,9 +48,11 @@ const CollectionsHead = ({ data }) => (
     />
 )
 
-CollectionsHead.propTypes = Collections.propTypes
-
 export const Head = CollectionsHead
+
+type CollectionsData = {
+    allMarkdownRemark: { nodes: CollectionPostData[] }
+}
 
 export const pageQuery = graphql`
     query {

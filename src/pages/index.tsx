@@ -1,15 +1,15 @@
 import React from "react"
-import { graphql } from "gatsby"
-import PropTypes from "prop-types"
+import { graphql, type HeadProps } from "gatsby"
 
 import About from "../components/about/about"
 import Seo from "../components/seo"
+import type { OriginalImage } from "../types/photo"
 
 const Index = () => <About />
 
 export default Index
 
-const IndexHead = ({ data }) => (
+const IndexHead = ({ data }: HeadProps<IndexData>) => (
     <Seo
         metaImage={{
             ...data.profilePicture.childImageSharp.original,
@@ -18,17 +18,11 @@ const IndexHead = ({ data }) => (
     />
 )
 
-IndexHead.propTypes = {
-    data: PropTypes.shape({
-        profilePicture: PropTypes.shape({
-            childImageSharp: PropTypes.shape({
-                original: PropTypes.object,
-            }),
-        }),
-    }).isRequired,
-}
-
 export const Head = IndexHead
+
+type IndexData = {
+    profilePicture: { childImageSharp: { original: OriginalImage } }
+}
 
 export const pageQuery = graphql`
     query {

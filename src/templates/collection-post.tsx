@@ -1,11 +1,11 @@
 import React from "react"
-import { Link, graphql } from "gatsby"
-import PropTypes from "prop-types"
+import { Link, graphql, type HeadProps, type PageProps } from "gatsby"
 
 import Container from "../components/container/container"
 import Gallery from "../components/gallery/gallery"
 import Seo from "../components/seo"
 import { COLLECTIONS_PATH } from "../utils/defs"
+import type { OriginalImage, Photo } from "../types/photo"
 
 import {
     backLinkNavigation,
@@ -15,7 +15,22 @@ import {
     header as headerStyle,
 } from "./style.scss"
 
-const CollectionTemplate = ({ data, pageContext }) => {
+type AdjacentPost = {
+    fields: { slug: string }
+    frontmatter: { title: string }
+}
+
+/** Matches the context in gatsby-node.js. The first and last pages lack one link. */
+type CollectionPageContext = {
+    slug: string
+    previous: AdjacentPost | null
+    next: AdjacentPost | null
+}
+
+const CollectionTemplate = ({
+    data,
+    pageContext,
+}: PageProps<CollectionData, CollectionPageContext>) => {
     const post = data.markdownRemark
     const { date, location, photos, title } = post.frontmatter
     const images = photos ? photos.childrenYaml : []
@@ -62,27 +77,9 @@ const CollectionTemplate = ({ data, pageContext }) => {
     )
 }
 
-CollectionTemplate.propTypes = {
-    data: PropTypes.shape({
-        markdownRemark: PropTypes.shape({
-            id: PropTypes.string,
-            html: PropTypes.string,
-            frontmatter: PropTypes.shape({
-                title: PropTypes.string,
-                date: PropTypes.string,
-                location: PropTypes.string,
-                photos: PropTypes.shape({
-                    childrenYaml: PropTypes.array,
-                }),
-            }),
-        }),
-    }).isRequired,
-    pageContext: PropTypes.object.isRequired,
-}
-
 export default CollectionTemplate
 
-const CollectionTemplateHead = ({ data }) => {
+const CollectionTemplateHead = ({ data }: HeadProps<CollectionData>) => {
     const { excerpt, frontmatter } = data.markdownRemark
     const { description, hero, heroAlt, title } = frontmatter
 
@@ -95,25 +92,26 @@ const CollectionTemplateHead = ({ data }) => {
     )
 }
 
-CollectionTemplateHead.propTypes = {
-    data: PropTypes.shape({
-        markdownRemark: PropTypes.shape({
-            excerpt: PropTypes.string,
-            frontmatter: PropTypes.shape({
-                title: PropTypes.string,
-                description: PropTypes.string,
-                hero: PropTypes.shape({
-                    childImageSharp: PropTypes.shape({
-                        original: PropTypes.object,
-                    }),
-                }),
-                heroAlt: PropTypes.string,
-            }),
-        }),
-    }).isRequired,
-}
-
 export const Head = CollectionTemplateHead
+
+type CollectionData = {
+    markdownRemark: {
+        id: string
+        excerpt: string
+        html: string
+        frontmatter: {
+            title: string
+            date: string
+            /** Null in collections that don't set it */
+            description: string | null
+            hero: { childImageSharp: { original: OriginalImage } }
+            heroAlt: string
+            location: string
+            /** Null in collections without a gallery */
+            photos: { childrenYaml: Photo[] } | null
+        }
+    }
+}
 
 export const pageQuery = graphql`
     query CollectionBySlug($slug: String!) {
