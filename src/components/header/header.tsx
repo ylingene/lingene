@@ -20,7 +20,7 @@ const cx = classNames.bind({
 
 type AccentColor = typeof ACCENT_BLUE | typeof ACCENT_GREEN | typeof ACCENT_RED
 
-type HeaderProps = {
+export type HeaderProps = {
     accentColor: AccentColor
     title: string
     sectionTitle: string

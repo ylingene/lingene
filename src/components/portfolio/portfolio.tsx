@@ -1,10 +1,10 @@
 import classNames from "classnames/bind"
 import React, { useState, useEffect } from "react"
-import PropTypes from "prop-types"
 
+import type { Photo } from "../../types/photo"
 import Container from "../container/container"
 import Gallery from "../gallery/gallery"
-import Header from "../header/header"
+import Header, { type HeaderProps } from "../header/header"
 
 import { filter as filterStyle, filterActive, filters } from "./style.scss"
 
@@ -14,7 +14,17 @@ const cx = classNames.bind({
     filters,
 })
 
-const Filters = ({ filterValues, activeFilter, onFilterUpdate }) => {
+type FiltersProps = {
+    filterValues: string[]
+    activeFilter: string
+    onFilterUpdate: (filter: string) => void
+}
+
+const Filters = ({
+    filterValues,
+    activeFilter,
+    onFilterUpdate,
+}: FiltersProps) => {
     return (
         <div className={filters}>
             {filterValues.map((filter) => (
@@ -34,13 +44,17 @@ const Filters = ({ filterValues, activeFilter, onFilterUpdate }) => {
     )
 }
 
-Filters.propTypes = {
-    filterValues: PropTypes.arrayOf(PropTypes.string).isRequired,
-    activeFilter: PropTypes.string.isRequired,
-    onFilterUpdate: PropTypes.func.isRequired,
+type PortfolioProps = {
+    headerData: HeaderProps
+    filters?: string[]
+    fluidImages: Photo[]
 }
 
-const Portfolio = ({ headerData, filters = [], fluidImages }) => {
+const Portfolio = ({
+    headerData,
+    filters = [],
+    fluidImages,
+}: PortfolioProps) => {
     const allFilters = ["all"].concat(filters)
     const [activeFilter, updateActiveFilter] = useState(allFilters[0])
     const [displayedImages, setDisplayedImages] = useState(fluidImages)
@@ -73,25 +87,6 @@ const Portfolio = ({ headerData, filters = [], fluidImages }) => {
             <Gallery fluidImages={displayedImages} />
         </Container>
     )
-}
-
-Portfolio.propTypes = {
-    headerData: PropTypes.shape({
-        description: PropTypes.string,
-        sectionTitle: PropTypes.string.isRequired,
-        title: PropTypes.string.isRequired,
-    }).isRequired,
-    filters: PropTypes.arrayOf(PropTypes.string),
-    fluidImages: PropTypes.arrayOf(
-        PropTypes.shape({
-            type: PropTypes.string,
-            image: PropTypes.shape({
-                childImageSharp: PropTypes.shape({
-                    gatsbyImageData: PropTypes.object.isRequired,
-                }).isRequired,
-            }).isRequired,
-        })
-    ).isRequired,
 }
 
 export default Portfolio
