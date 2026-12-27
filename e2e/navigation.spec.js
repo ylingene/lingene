@@ -1,12 +1,16 @@
+import fs from "fs"
+import path from "path"
 import { test, expect } from "@playwright/test"
 import {
     MOBILE,
+    PUBLIC_DIR,
     blockPhotoDownloads,
     collections,
     getPhotoImages,
     getPhotos,
     nostalgia,
     openGallery,
+    pagePaths,
     photographyPhotos,
 } from "./helpers"
 
@@ -437,6 +441,22 @@ test("no internal link is broken", async ({ page }) => {
 
     expect(found.map(({ path }) => path)).toEqual(
         expect.arrayContaining(collections.map(({ path }) => path))
+    )
+})
+
+test("every page except home and 404 has a .html copy, so GitHub Pages doesn't add a slash to its URL", () => {
+    const copiedPages = pagePaths.filter((pagePath) => {
+        const folder = path.join(PUBLIC_DIR, pagePath)
+        const copy = `${folder}.html`
+        return (
+            fs.existsSync(copy) &&
+            fs
+                .readFileSync(copy)
+                .equals(fs.readFileSync(path.join(folder, "index.html")))
+        )
+    })
+    expect(copiedPages).toEqual(
+        pagePaths.filter((pagePath) => !["/", "/404"].includes(pagePath))
     )
 })
 

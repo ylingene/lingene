@@ -3,9 +3,7 @@ import path from "path"
 import { test, expect } from "@playwright/test"
 import sharp from "sharp"
 import { siteMetadata } from "../gatsby-config"
-import { blockPhotoDownloads, pagePaths } from "./helpers"
-
-const PUBLIC_DIR = path.join(__dirname, "../public")
+import { PUBLIC_DIR, blockPhotoDownloads, pagePaths } from "./helpers"
 
 // These pages have no share image today. Remove a page once it has one.
 const PAGES_WITHOUT_IMAGE = ["/404", "/illustrations"]
@@ -98,20 +96,4 @@ test.describe("link previews", () => {
             }
         })
     })
-})
-
-test("every page except home and 404 has a .html copy, so GitHub Pages doesn't add a slash to its URL", () => {
-    const copiedPages = pagePaths.filter((pagePath) => {
-        const folder = path.join(PUBLIC_DIR, pagePath)
-        const copy = `${folder}.html`
-        return (
-            fs.existsSync(copy) &&
-            fs
-                .readFileSync(copy)
-                .equals(fs.readFileSync(path.join(folder, "index.html")))
-        )
-    })
-    expect(copiedPages).toEqual(
-        pagePaths.filter((pagePath) => !["/", "/404"].includes(pagePath))
-    )
 })
