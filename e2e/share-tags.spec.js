@@ -3,9 +3,7 @@ import path from "path"
 import { test, expect } from "@playwright/test"
 import sharp from "sharp"
 import { siteMetadata } from "../gatsby-config"
-import { blockPhotoDownloads, pagePaths } from "./helpers"
-
-const PUBLIC_DIR = path.join(__dirname, "../public")
+import { PUBLIC_DIR, blockPhotoDownloads, pagePaths } from "./helpers"
 
 // These pages have no share image today. Remove a page once it has one.
 const PAGES_WITHOUT_IMAGE = ["/404", "/illustrations"]
@@ -44,6 +42,17 @@ test.describe("link previews", () => {
                     .getAttribute("content")
 
             await page.goto(pagePath)
+
+            const canonical = page.locator('link[rel="canonical"]')
+            const ogUrl = page.locator('meta[property="og:url"]')
+            if (pagePath === "/404") {
+                await expect(canonical).toHaveCount(0)
+                await expect(ogUrl).toHaveCount(0)
+            } else {
+                const url = `${siteMetadata.siteUrl}${pagePath}`
+                await expect(canonical).toHaveAttribute("href", url)
+                await expect(ogUrl).toHaveAttribute("content", url)
+            }
 
             const title = await getContent("og:title")
             expect(title).toBeTruthy()

@@ -36,4 +36,4 @@ const NotFoundPage = () => {
 
 export default NotFoundPage
 
-export const Head = () => <Seo />
+export const Head = () => <Seo hasUrl={false} />

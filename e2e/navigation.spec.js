@@ -1,12 +1,16 @@
+import fs from "fs"
+import path from "path"
 import { test, expect } from "@playwright/test"
 import {
     MOBILE,
+    PUBLIC_DIR,
     blockPhotoDownloads,
     collections,
     getPhotoImages,
     getPhotos,
     nostalgia,
     openGallery,
+    pagePaths,
     photographyPhotos,
 } from "./helpers"
 
@@ -353,13 +357,18 @@ test("page title, description and share tags change with the page", async ({
 
         const { current, built } = await page.evaluate(async () => {
             const getTags = (doc) =>
-                [...doc.head.querySelectorAll("title, meta[content]")]
+                [
+                    ...doc.head.querySelectorAll(
+                        "title, meta[content], link[rel=canonical]"
+                    ),
+                ]
                     .map((tag) => {
                         const name =
                             tag.getAttribute("name") ||
                             tag.getAttribute("property") ||
+                            tag.rel ||
                             tag.localName
-                        return `${name}: ${tag.content || tag.textContent}`
+                        return `${name}: ${tag.content || tag.href || tag.textContent}`
                     })
                     .sort()
             const response = await fetch(window.location.href)
@@ -416,15 +425,13 @@ test("no internal link is broken", async ({ page }) => {
     const found = [{ path: "/", linkedFrom: "nowhere" }]
     for (const { path, linkedFrom } of found) {
         const response = await page.goto(path)
-        expect
-            .soft(response.status(), `${path}, linked from ${linkedFrom}`)
-            .toBe(200)
+        const link = `${path}, linked from ${linkedFrom}`
+        expect.soft(response.status(), link).toBe(200)
+        expect.soft(new URL(response.url()).pathname, link).toBe(path)
 
         const linkedPaths = await page
             .locator("a[href^='/']:not(#pswp-gallery a)")
-            .evaluateAll((links) =>
-                links.map((link) => link.pathname.replace(/(.)\/$/, "$1"))
-            )
+            .evaluateAll((links) => links.map((link) => link.pathname))
         linkedPaths.forEach((linkedPath) => {
             if (!found.some((link) => link.path === linkedPath)) {
                 found.push({ path: linkedPath, linkedFrom: path })
@@ -434,6 +441,22 @@ test("no internal link is broken", async ({ page }) => {
 
     expect(found.map(({ path }) => path)).toEqual(
         expect.arrayContaining(collections.map(({ path }) => path))
+    )
+})
+
+test("every page except home and 404 has a .html copy, so GitHub Pages doesn't add a slash to its URL", () => {
+    const copiedPages = pagePaths.filter((pagePath) => {
+        const folder = path.join(PUBLIC_DIR, pagePath)
+        const copy = `${folder}.html`
+        return (
+            fs.existsSync(copy) &&
+            fs
+                .readFileSync(copy)
+                .equals(fs.readFileSync(path.join(folder, "index.html")))
+        )
+    })
+    expect(copiedPages).toEqual(
+        pagePaths.filter((pagePath) => !["/", "/404"].includes(pagePath))
     )
 })
 
