@@ -96,5 +96,81 @@ module.exports = {
                 sassRuleModulesTest: /style\.s(a|c)ss$/,
             },
         },
+        {
+            resolve: `gatsby-plugin-sitemap`,
+            options: {
+                excludes: [`/illustrations`],
+                createLinkInHead: false,
+                // Fragments from src/ can't be used here
+                query: `
+                    {
+                        site {
+                            siteMetadata {
+                                siteUrl
+                            }
+                        }
+                        allSitePage {
+                            nodes {
+                                path
+                            }
+                        }
+                        allMarkdownRemark {
+                            nodes {
+                                fields {
+                                    slug
+                                }
+                                frontmatter {
+                                    photos {
+                                        childrenYaml {
+                                            image {
+                                                childImageSharp {
+                                                    gatsbyImageData
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        allFile(
+                            filter: {
+                                sourceInstanceName: { eq: "galleries" }
+                                name: { eq: "photography" }
+                            }
+                        ) {
+                            nodes {
+                                childrenYaml {
+                                    image {
+                                        childImageSharp {
+                                            gatsbyImageData
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                `,
+                resolvePages: ({ allSitePage, allMarkdownRemark, allFile }) => {
+                    const galleries = { "/photography": allFile.nodes[0] }
+                    allMarkdownRemark.nodes.forEach(
+                        ({ fields, frontmatter }) => {
+                            galleries[fields.slug] = frontmatter.photos
+                        }
+                    )
+
+                    return allSitePage.nodes.map(({ path }) => ({
+                        path,
+                        photos: galleries[path]?.childrenYaml || [],
+                    }))
+                },
+                serialize: ({ path, photos }) => ({
+                    url: path,
+                    img: photos.map(({ image }) => ({
+                        url: image.childImageSharp.gatsbyImageData.images
+                            .fallback.src,
+                    })),
+                }),
+            },
+        },
     ],
 }
