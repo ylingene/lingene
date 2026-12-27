@@ -1,8 +1,9 @@
+import type { ArgumentArray } from "classnames"
 import classNames from "classnames/bind"
 import React, { useState, useEffect } from "react"
-import { Link } from "gatsby"
-import PropTypes from "prop-types"
+import { Link, type GatsbyLinkProps } from "gatsby"
 
+import type { LocationProps } from "../../types/location"
 import Container from "../container/container"
 import NavigationDots from "../dots/dots"
 import { Instagram } from "../social/social"
@@ -41,17 +42,26 @@ const cx = classNames.bind({
     mobileSubLink,
 })
 
+// Without `ref`, because Gatsby's types disagree on what a Link's ref points to
+type NavLinkProps = Omit<GatsbyLinkProps<unknown>, "ref"> & {
+    children: React.ReactNode
+    checkIsActive?: boolean
+    linkStyles?: string | ArgumentArray
+}
+
+type LinkGetProps = NonNullable<NavLinkProps["getProps"]>
+
 /**
  * Returns the base or all styles, including active styles, based on an exact or partial match
  * of the path. Partial match only matches the path including trailing forward slash `/`.
  * Utilizes currying partials to store attributes for later use.
- * @param {string} baseStyles - base style classnames to apply if there is no match
- * @param {string} allStyles - base styles including active style classname
- * @param {string} path - the path the link is navigating to
+ * @param baseStyles - base style classnames to apply if there is no match
+ * @param allStyles - base styles including active style classname
+ * @param path - the path the link is navigating to
  * @returns object containing the className to apply to the link component
  */
 const isActive =
-    (baseStyles, allStyles, path) =>
+    (baseStyles: string, allStyles: string, path: string): LinkGetProps =>
     ({ isCurrent, location }) => {
         const isPartiallyActive = location.pathname === `${path}/`
         const appliedStyles =
@@ -65,7 +75,7 @@ const NavLink = ({
     checkIsActive = false,
     linkStyles = navigationLink,
     ...props
-}) => {
+}: NavLinkProps) => {
     const baseStyles = cx(linkStyles)
     const combinedStyles = cx(linkStyles, active)
 
@@ -92,25 +102,17 @@ const NavLink = ({
     )
 }
 
-NavLink.propTypes = {
-    children: PropTypes.node.isRequired,
-    to: PropTypes.string.isRequired,
-    checkIsActive: PropTypes.bool,
-    linkStyles: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
-}
-
-const MobileNavLink = ({ children, isSubLink = false, ...props }) => {
+const MobileNavLink = ({
+    children,
+    isSubLink = false,
+    ...props
+}: NavLinkProps & { isSubLink?: boolean }) => {
     const mobileLinkStyles = [navigationLink, { mobileSubLink: isSubLink }]
     return (
         <NavLink linkStyles={mobileLinkStyles} {...props}>
             {children}
         </NavLink>
     )
-}
-
-MobileNavLink.propTypes = {
-    children: PropTypes.node.isRequired,
-    isSubLink: PropTypes.bool,
 }
 
 const MainNav = () => (
@@ -147,7 +149,7 @@ const MainNav = () => (
     </div>
 )
 
-const MobileNav = ({ location }) => {
+const MobileNav = ({ location }: LocationProps) => {
     const [isOpen, setIsOpen] = useState(false)
     // The button is on the page before React has loaded, but can't open the menu until then
     const [isReady, setIsReady] = useState(false)
@@ -225,24 +227,12 @@ const MobileNav = ({ location }) => {
     )
 }
 
-MobileNav.propTypes = {
-    location: PropTypes.shape({
-        pathname: PropTypes.string,
-    }).isRequired,
-}
-
 // wrapper & wrapperMobile css media queries determines which nav to display
-const Nav = ({ location }) => (
+const Nav = ({ location }: LocationProps) => (
     <Container className={navigationContainer}>
         <MainNav />
         <MobileNav location={location} />
     </Container>
 )
-
-Nav.propTypes = {
-    location: PropTypes.shape({
-        pathname: PropTypes.string,
-    }).isRequired,
-}
 
 export default Nav

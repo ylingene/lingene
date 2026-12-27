@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react"
 import { graphql, useStaticQuery } from "gatsby"
-import PropTypes from "prop-types"
 
+import type { LocationProps } from "../../types/location"
 import Container from "../container/container"
 import NavigationDots from "../dots/dots"
 import { Instagram } from "../social/social"
 
 import { copyright, footer, wrapper } from "./style.scss"
+
+type BuildYearQuery = { site: { buildTime: string } }
 
 /**
  * Hook that returns the current year. The first render has to match the built
@@ -14,19 +16,19 @@ import { copyright, footer, wrapper } from "./style.scss"
  * with the year the site was built, which can be out of date.
  */
 const useCurrentYear = () => {
-    const { site } = useStaticQuery(graphql`
+    const { site } = useStaticQuery<BuildYearQuery>(graphql`
         query {
             site {
                 buildTime(formatString: "YYYY")
             }
         }
     `)
-    const [year, setYear] = useState(site.buildTime)
+    const [year, setYear] = useState<string | number>(site.buildTime)
     useEffect(() => setYear(new Date().getFullYear()), [])
     return year
 }
 
-const Footer = ({ location }) => {
+const Footer = ({ location }: LocationProps) => {
     const year = useCurrentYear()
     return (
         <footer>
@@ -39,12 +41,6 @@ const Footer = ({ location }) => {
             </Container>
         </footer>
     )
-}
-
-Footer.propTypes = {
-    location: PropTypes.shape({
-        pathname: PropTypes.string,
-    }).isRequired,
 }
 
 export default Footer
