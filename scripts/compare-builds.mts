@@ -1,7 +1,7 @@
 // Serves builds of the site side by side, and logs what each open page does. Use it
 // to compare fixes for a bug by hand, in any browser on this computer or a phone.
 //
-//   node scripts/compare-builds.mjs current=/tmp/current fix=public --path /photography
+//   node scripts/compare-builds.mts current=/tmp/current fix=public --path /photography
 //
 // Each build gets its own port, so the builds don't share a cache or storage.
 // Run it with --help for the options.
@@ -12,7 +12,7 @@ import os from "node:os"
 import path from "node:path"
 import { parseArgs } from "node:util"
 
-const HELP = `Usage: node scripts/compare-builds.mjs <name>=<folder>... [options]
+const HELP = `Usage: node scripts/compare-builds.mts <name>=<folder>... [options]
 
   <name>=<folder>    a build to serve. Copy "public" somewhere else before making
                      the next build, because each build replaces it. Delete the
@@ -33,7 +33,7 @@ const MAX_LOG_BYTES = 64 * 1024
 // Pages report every 2 seconds
 const QUIET_MS = 10_000
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, string> = {
     ".avif": "image/avif",
     ".css": "text/css",
     ".gif": "image/gif",
@@ -52,11 +52,66 @@ const CONTENT_TYPES = {
     ".xml": "application/xml",
 }
 
+/** Where a page is scrolled to, and its size, in px */
+type Position = {
+    width: number
+    screenHeight: number
+    y: number
+    pageHeight: number
+    /** Index of the --watch element in the middle of the screen */
+    middle?: number
+}
+
+/** `ms` is the time since the page's width started to change */
+type Frame = Position & { ms: number }
+
+type Recording = { startedAt: number; changedAt?: number; frames: Frame[] }
+
+/** What a page sends to the log */
+type PageEvent = Position & {
+    tab: string
+    visit: string
+    path: string
+    isHidden: boolean
+    imagesLoaded: number
+} & (
+        | { event: "load"; userAgent: string }
+        | { event: "resize"; before: Position; frames: Frame[] }
+        | { event: "error"; message: string }
+        | { event: "scrolled to start" | "alive" | "leave" | "return" }
+        | { event: DocumentVisibilityState }
+    )
+
+/** One time a page was opened */
+type Visit = {
+    id: string
+    tab: string
+    build: string
+    browser: string
+    startedAt: number
+    resizes: number
+    errors: number
+    // Set by the page's first event, right after the visit is created
+    lastSeenAt?: number
+    isDone?: boolean
+    isHidden?: boolean
+    path?: string
+    hasCrashed?: boolean
+}
+
+type Build = { name: string; folder: string }
+
 /**
  * Runs inside the page, before the site's own code, so it can't use anything from
- * outside this function.
+ * outside this function, except types. Node removes those before it's sent.
  */
-const recordPage = ({ logPath, watch }) => {
+const recordPage = ({
+    logPath,
+    watch,
+}: {
+    logPath: string
+    watch?: string
+}) => {
     const HEARTBEAT_MS = 2000
     // How long to keep logging frames after the page's width last changed
     const SETTLE_MS = 1200
@@ -85,7 +140,7 @@ const recordPage = ({ logPath, watch }) => {
         watch ? [...document.querySelectorAll(watch)] : []
 
     const getPosition = () => {
-        const position = {
+        const position: Position = {
             width: root.clientWidth,
             screenHeight: window.innerHeight,
             y: Math.round(window.scrollY),
@@ -101,7 +156,7 @@ const recordPage = ({ logPath, watch }) => {
         return position
     }
 
-    const send = (event, details) =>
+    const send = (event: PageEvent["event"], details?: object) =>
         navigator.sendBeacon(
             logPath,
             JSON.stringify({
@@ -120,9 +175,9 @@ const recordPage = ({ logPath, watch }) => {
     // Logs the frames drawn after the page's width changes, such as when a phone is
     // rotated or a window is resized. Doesn't wait for the resize event, because some
     // browsers send it late.
-    let before = null
-    let lastWidth = null
-    let recording = null
+    let before: Position | null = null
+    let lastWidth: number | null = null
+    let recording: Recording | null = null
     const finishRecording = () => {
         if (!recording) return
         const { frames } = recording
@@ -135,25 +190,29 @@ const recordPage = ({ logPath, watch }) => {
         const width = root.clientWidth
         if (width !== lastWidth) {
             // Rotating back can come before the last rotation's frames are sent
-            if (now - recording?.changedAt > STEADY_MS) finishRecording()
+            if (now - (recording?.changedAt as number) > STEADY_MS)
+                finishRecording()
             recording ??= { startedAt: now, frames: [] }
             recording.changedAt = now
             lastWidth = width
         }
         if (!recording) {
             // Not in every frame, because it could slow down the page
-            if (Math.round(window.scrollY) !== before.y) before = getPosition()
+            if (Math.round(window.scrollY) !== before!.y) before = getPosition()
             return
         }
         const { startedAt, changedAt, frames } = recording
         const position = getPosition()
         const last = frames[frames.length - 1]
         const isSame =
-            last && Object.keys(position).every((k) => position[k] === last[k])
+            last &&
+            (Object.keys(position) as (keyof Position)[]).every(
+                (k) => position[k] === last[k]
+            )
         if (!isSame && frames.length < MAX_FRAMES) {
             frames.push({ ms: Math.round(now - startedAt), ...position })
         }
-        if (now - changedAt > SETTLE_MS) finishRecording()
+        if (now - changedAt! > SETTLE_MS) finishRecording()
     }
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = onFrameDrawn
@@ -170,8 +229,10 @@ const recordPage = ({ logPath, watch }) => {
     // Waits for the page to be tall enough, since galleries are laid out late
     const scrollToStart = () => {
         const y = Number(params.get("scroll-y"))
-        const index = params.get("scroll-to")
-        const [navigation] = performance.getEntriesByType("navigation")
+        const index = params.get("scroll-to") as `${number}` | null
+        const [navigation] = performance.getEntriesByType(
+            "navigation"
+        ) as PerformanceNavigationTiming[]
         // Going back should return to where the page was
         if (navigation?.type === "back_forward") return
         if (!y && index === null) return
@@ -221,8 +282,8 @@ const recordPage = ({ logPath, watch }) => {
  * Names the browser and device, such as "Chrome 160 on iPhone". An iPad can say
  * it's a Mac.
  */
-const describeBrowser = (userAgent) => {
-    const browsers = [
+const describeBrowser = (userAgent: string) => {
+    const browsers: [string, RegExp][] = [
         ["Edge", /Edg(?:e|A|iOS)?\/(\d+)/],
         ["Chrome", /CriOS\/(\d+)/],
         ["Firefox", /(?:FxiOS|Focus|Firefox)\/(\d+)/],
@@ -232,13 +293,13 @@ const describeBrowser = (userAgent) => {
     const devices = ["iPhone", "iPad", "Android", "Windows", "Mac", "Linux"]
     const [name, pattern] = browsers.find(([, p]) => p.test(userAgent)) ?? []
     const browser = name
-        ? `${name} ${userAgent.match(pattern)[1]}`
+        ? `${name} ${userAgent.match(pattern!)![1]}`
         : "Unknown browser"
     const device = devices.find((d) => userAgent.includes(d))
     return device ? `${browser} on ${device}` : browser
 }
 
-const describeResize = (before, frames) => {
+const describeResize = (before: Position, frames: Frame[]) => {
     const last = frames[frames.length - 1]
     // Positions at other widths can't be compared with the final one
     const settling = frames.filter(({ width }) => width === last.width)
@@ -261,10 +322,10 @@ const describeResize = (before, frames) => {
  * Keeps track of each time a page was opened, prints what happens, and adds every
  * event to the log file.
  */
-const createLog = (file) => {
-    const visits = new Map()
+const createLog = (file: string) => {
+    const visits = new Map<string, Visit>()
 
-    const print = (visit, message) => {
+    const print = (visit: Visit, message: string) => {
         const time = new Date().toLocaleTimeString("en-GB")
         // Pages could send characters that change how the terminal looks
         const text = `${visit.browser}, ${visit.id}: ${message}`.replace(
@@ -274,13 +335,13 @@ const createLog = (file) => {
         console.log(`${time}  ${visit.build.padEnd(12)} ${text}`)
     }
 
-    const setCrashed = (visit, message) => {
+    const setCrashed = (visit: Visit, message: string) => {
         if (visit.hasCrashed || visit.isDone || visit.isHidden) return
         visit.hasCrashed = true
         print(visit, `POSSIBLE CRASH: ${message}`)
     }
 
-    const add = (build, details) => {
+    const add = (build: string, details: PageEvent) => {
         const { event, visit: id, tab } = details
         const now = Date.now()
         fs.appendFileSync(
@@ -344,7 +405,7 @@ const createLog = (file) => {
 
     const checkForQuietPages = () =>
         visits.forEach((visit) => {
-            if (Date.now() - visit.lastSeenAt > QUIET_MS) {
+            if (Date.now() - visit.lastSeenAt! > QUIET_MS) {
                 setCrashed(visit, "the page stopped responding")
             }
         })
@@ -358,7 +419,7 @@ const createLog = (file) => {
                 browser: visit.browser,
                 id: visit.id,
                 seconds: Math.round(
-                    (visit.lastSeenAt - visit.startedAt) / 1000
+                    (visit.lastSeenAt! - visit.startedAt) / 1000
                 ),
                 resizes: visit.resizes,
                 errors: visit.errors,
@@ -372,7 +433,7 @@ const createLog = (file) => {
 }
 
 // Returns the file for a URL, or null if the build doesn't have it
-const findFile = (folder, url) => {
+const findFile = (folder: string, url: string) => {
     try {
         const { pathname } = new URL(url, "http://localhost")
         const file = path.join(folder, decodeURIComponent(pathname))
@@ -385,16 +446,20 @@ const findFile = (folder, url) => {
     }
 }
 
-const receiveEvent = (request, response, onEvent) => {
+const receiveEvent = (
+    request: http.IncomingMessage,
+    response: http.ServerResponse,
+    onEvent: (event: PageEvent) => void
+) => {
     let body = ""
     request.setEncoding("utf8")
-    request.on("data", (chunk) => {
+    request.on("data", (chunk: string) => {
         body += chunk
         if (body.length > MAX_LOG_BYTES) request.destroy()
     })
     request.on("end", () => {
         response.writeHead(204).end()
-        let event
+        let event: PageEvent | null
         try {
             event = JSON.parse(body)
         } catch {
@@ -404,7 +469,11 @@ const receiveEvent = (request, response, onEvent) => {
     })
 }
 
-const createServer = ({ name, folder }, script, log) =>
+const createServer = (
+    { name, folder }: Build,
+    script: string,
+    log: ReturnType<typeof createLog>
+) =>
     http.createServer((request, response) => {
         if (request.method === "POST" && request.url === LOG_PATH) {
             return receiveEvent(request, response, (event) =>
@@ -412,7 +481,7 @@ const createServer = ({ name, folder }, script, log) =>
             )
         }
 
-        const found = findFile(folder, request.url)
+        const found = findFile(folder, request.url!)
         const file = found ?? findFile(folder, "/404.html")
         if (!file) return response.writeHead(404).end("Not found")
 
@@ -437,10 +506,10 @@ const createServer = ({ name, folder }, script, log) =>
 
 // Trying to listen isn't enough. macOS lets two servers share a port if only one of
 // them uses --lan, and then a link could open the wrong build.
-const isPortUsed = (port) =>
-    new Promise((resolve) => {
+const isPortUsed = (port: number) =>
+    new Promise<boolean>((resolve) => {
         const socket = net.connect(port, "127.0.0.1")
-        const finish = (isUsed) => {
+        const finish = (isUsed: boolean) => {
             socket.destroy()
             resolve(isUsed)
         }
@@ -449,9 +518,9 @@ const isPortUsed = (port) =>
     })
 
 // Uses the first free port, starting from the given one
-const listen = async (server, port, host) => {
+const listen = async (server: http.Server, port: number, host: string) => {
     while (await isPortUsed(port)) port++
-    await new Promise((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
         server.once("error", reject)
         server.listen(port, host, resolve)
     })
@@ -459,7 +528,7 @@ const listen = async (server, port, host) => {
 }
 
 const getNetworkAddresses = () =>
-    Object.values(os.networkInterfaces())
+    (Object.values(os.networkInterfaces()) as os.NetworkInterfaceInfo[][])
         .flat()
         .filter(({ family, internal }) => family === "IPv4" && !internal)
         .map(({ address }) => address)
@@ -488,7 +557,7 @@ const readOptions = () => {
     if (values.help) return null
     if (!positionals.length) throw new Error("Add at least one build to serve")
 
-    for (const name of ["port", "scroll-to", "scroll-y"]) {
+    for (const name of ["port", "scroll-to", "scroll-y"] as const) {
         if (values[name] !== undefined && !/^\d+$/.test(values[name])) {
             throw new Error(`--${name} has to be a whole number`)
         }
@@ -497,7 +566,7 @@ const readOptions = () => {
         throw new Error("--scroll-to needs --watch")
     }
 
-    const builds = positionals.map((build) => {
+    const builds: Build[] = positionals.map((build) => {
         const [, name, folder] = build.match(/^([^=]+)=(.+)$/) ?? []
         if (!name) throw new Error(`"${build}" should be <name>=<folder>`)
         if (!fs.existsSync(path.join(folder, "index.html"))) {
@@ -513,7 +582,7 @@ const main = async () => {
     if (!options) return console.log(HELP)
 
     const query = new URLSearchParams()
-    for (const name of ["scroll-y", "scroll-to"]) {
+    for (const name of ["scroll-y", "scroll-to"] as const) {
         if (options[name]) query.set(name, options[name])
     }
     // With a slash at the end, like GitHub Pages

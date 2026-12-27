@@ -1,6 +1,6 @@
 ---
 name: debugging-workflow
-description: Find the cause of a bug on the lingene site and choose a fix, on desktop or mobile — measure the current site first, compare fixes side by side with logging (scripts/compare-builds.mjs), confirm the cause from evidence, then simplify the fix. Use when the user reports a crash, layout shift, flicker, stutter, slowness or lost scroll position, when a bug only shows up in some browsers or devices, or when they want to compare several fixes. Not needed for a simple bug with an obvious cause.
+description: Find the cause of a bug on the lingene site and choose a fix, on desktop or mobile — measure the current site first, compare fixes side by side with logging (scripts/compare-builds.mts), confirm the cause from evidence, then simplify the fix. Use when the user reports a crash, layout shift, flicker, stutter, slowness or lost scroll position, when a bug only shows up in some browsers or devices, or when they want to compare several fixes. Not needed for a simple bug with an obvious cause.
 ---
 
 # Debugging a problem on the lingene site
@@ -33,7 +33,7 @@ crash logs and how iPhone browsers handle rotation.
 
 ## 3. Compare them side by side
 
-`scripts/compare-builds.mjs` serves each build on its own port and logs what every open page does. It
+`scripts/compare-builds.mts` serves each build on its own port and logs what every open page does. It
 uses production builds, so don't use the dev server for this.
 
 1. Copy each build, because the next one replaces `public`:
@@ -42,7 +42,7 @@ uses production builds, so don't use the dev server for this.
     ```
 2. Serve them in the user's Terminal panel, always including the current site:
     ```bash
-    node scripts/compare-builds.mjs current=<scratchpad>/current fix-a=<scratchpad>/fix-a --path /photography/collections/as-seasons-go --watch "#pswp-gallery > a" --scroll-to 60
+    node scripts/compare-builds.mts current=<scratchpad>/current fix-a=<scratchpad>/fix-a --path /photography/collections/as-seasons-go --watch "#pswp-gallery > a" --scroll-to 60
     ```
     - `--scroll-to 60` opens the page at photo 60 (the first is 0), so every run starts in the same
       place. `--scroll-y` does the same for a position in pixels.

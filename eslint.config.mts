@@ -8,6 +8,7 @@
 import { fileURLToPath } from "node:url"
 import { includeIgnoreFile } from "@eslint/compat"
 import js from "@eslint/js"
+import type { ESLint } from "eslint"
 import prettier from "eslint-config-prettier/flat"
 import jsxA11y from "eslint-plugin-jsx-a11y"
 import react from "eslint-plugin-react"
@@ -27,7 +28,9 @@ export default defineConfig([
             react.configs.flat.recommended,
             jsxA11y.flatConfigs.recommended,
         ],
-        plugins: { "react-hooks": reactHooks },
+        // The cast is needed because ESLint's type doesn't allow the plugin's nested
+        // `configs.flat`
+        plugins: { "react-hooks": reactHooks as ESLint.Plugin },
         languageOptions: {
             ecmaVersion: 2021,
             // The e2e tests need both, because they also run code inside the page

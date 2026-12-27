@@ -11,6 +11,9 @@
         "jsx": "react",
         // Babel converts each file on its own, without type information
         "isolatedModules": true,
+        // Node runs scripts/*.mts by removing the types, so don't allow syntax that
+        // has to be compiled, such as enums
+        "erasableSyntaxOnly": true,
         // Lets TypeScript files import ones that are still JavaScript. Remove it
         // once everything is converted.
         "allowJs": true,
