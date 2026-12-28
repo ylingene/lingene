@@ -1,9 +1,14 @@
 import type { GatsbyConfig } from "gatsby"
-import type { IGatsbyImageData } from "gatsby-plugin-image"
+import type { PhotoImage } from "./src/types/photo"
 
 type Gallery = {
     childrenYaml: {
-        image: { childImageSharp: { gatsbyImageData: IGatsbyImageData } }
+        image: {
+            childImageSharp: Pick<
+                PhotoImage["childImageSharp"],
+                "gatsbyImageData"
+            >
+        }
     }[]
 }
 
@@ -196,7 +201,7 @@ export default {
                     url: path,
                     img: photos.map(({ image }) => ({
                         url: image.childImageSharp.gatsbyImageData.images
-                            .fallback!.src,
+                            .fallback.src,
                     })),
                 }),
             },

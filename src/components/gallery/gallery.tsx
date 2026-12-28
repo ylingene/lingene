@@ -1,4 +1,4 @@
-import { GatsbyImage, getImage, getSrc } from "gatsby-plugin-image"
+import { GatsbyImage } from "gatsby-plugin-image"
 import getJustifiedLayout from "justified-layout"
 import type PhotoSwipeLightbox from "photoswipe/lightbox"
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react"
@@ -69,7 +69,7 @@ const getImageLayout = (
     images: Photo[]
 ) => {
     const imageDimensions = images.map(({ image }) => {
-        const img = getImage(image)!
+        const img = image.childImageSharp.gatsbyImageData
         return {
             height: img.height,
             width: img.width,
@@ -158,13 +158,12 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
 
     const galleryLayout = useMemo(() => {
         return width && isMobileSmall !== null
-            ? getImageLayout(width, isMobileSmall, fluidImages)
+            ? { ...getImageLayout(width, isMobileSmall, fluidImages), width }
             : null
     }, [fluidImages, width, isMobileSmall])
 
     const lightboxRef = useRef<PhotoSwipeLightbox>(null)
-    // `null!` because clearTimeout accepts null, but its types don't
-    const hoverTimer = useRef<ReturnType<typeof setTimeout>>(null!)
+    const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
     useEffect(() => {
         const lightbox = initializeLightbox()
@@ -225,6 +224,7 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
                         alt,
                         image
                     )
+                    const imageData = image.childImageSharp.gatsbyImageData
                     const box = galleryLayout.boxes[i]
                     return (
                         <a
@@ -242,20 +242,22 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
                             // rows from moving. Photos fill this space, to keep the
                             // gaps even.
                             style={{
-                                width: `${(box.width / width!) * 100}%`,
+                                width: `${(box.width / galleryLayout.width) * 100}%`,
                                 height: box.height,
                                 marginBottom: GALLERY_CONFIG.boxSpacing,
                             }}
                         >
                             <GatsbyImage
-                                image={getImage(image)!}
+                                image={imageData}
                                 alt={alt}
                                 style={{ height: "100%" }}
                                 objectPosition="top"
                                 loading={getImageLoadBehavior(
                                     isDesktop,
                                     i,
-                                    loadedPhotos.has(getSrc(image)!)
+                                    loadedPhotos.has(
+                                        imageData.images.fallback.src
+                                    )
                                 )}
                             />
                         </a>
@@ -265,7 +267,7 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
                 galleryLayout.widowCount > 0 &&
                 galleryLayout.widowCount < fluidImages.length && (
                     <Widow
-                        containerWidth={width!}
+                        containerWidth={galleryLayout.width}
                         widowBoxes={galleryLayout.boxes.slice(
                             galleryLayout.boxes.length -
                                 galleryLayout.widowCount
