@@ -67,7 +67,7 @@ type Frame = Position & {
     ms: number
 }
 
-type Recording = { startedAt: number; changedAt?: number; frames: Frame[] }
+type Recording = { startedAt: number; changedAt: number; frames: Frame[] }
 
 /** What a page sends to the log */
 type PageEvent = Position & {
@@ -91,10 +91,10 @@ type Visit = {
     build: string
     browser: string
     startedAt: number
+    /** Set when the visit is created, then updated by every event from the page */
+    lastSeenAt: number
     resizes: number
     errors: number
-    // Set by the page's first event, right after the visit is created
-    lastSeenAt?: number
     isDone?: boolean
     isHidden?: boolean
     path?: string
@@ -178,7 +178,7 @@ const recordPage = ({
     // Logs the frames drawn after the page's width changes, such as when a phone is
     // rotated or a window is resized. Doesn't wait for the resize event, because some
     // browsers send it late.
-    let before: Position | null = null
+    let before = getPosition()
     let lastWidth: number | null = null
     let recording: Recording | null = null
     const finishRecording = () => {
@@ -193,15 +193,15 @@ const recordPage = ({
         const width = root.clientWidth
         if (width !== lastWidth) {
             // Rotating back can come before the last rotation's frames are sent
-            if (now - (recording?.changedAt as number) > STEADY_MS)
+            if (recording && now - recording.changedAt > STEADY_MS)
                 finishRecording()
-            recording ??= { startedAt: now, frames: [] }
+            recording ??= { startedAt: now, changedAt: now, frames: [] }
             recording.changedAt = now
             lastWidth = width
         }
         if (!recording) {
             // Not in every frame, because it could slow down the page
-            if (Math.round(window.scrollY) !== before!.y) before = getPosition()
+            if (Math.round(window.scrollY) !== before.y) before = getPosition()
             return
         }
         const { startedAt, changedAt, frames } = recording
@@ -215,7 +215,7 @@ const recordPage = ({
         if (!isSame && frames.length < MAX_FRAMES) {
             frames.push({ ms: Math.round(now - startedAt), ...position })
         }
-        if (now - changedAt! > SETTLE_MS) finishRecording()
+        if (now - changedAt > SETTLE_MS) finishRecording()
     }
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = onFrameDrawn
@@ -294,10 +294,13 @@ const describeBrowser = (userAgent: string) => {
         ["Safari", /Version\/([\d.]+).*Safari/],
     ]
     const devices = ["iPhone", "iPad", "Android", "Windows", "Mac", "Linux"]
-    const [name, pattern] = browsers.find(([, p]) => p.test(userAgent)) ?? []
-    const browser = name
-        ? `${name} ${userAgent.match(pattern!)![1]}`
-        : "Unknown browser"
+    const browser =
+        browsers
+            .map(([name, pattern]) => {
+                const match = userAgent.match(pattern)
+                return match && `${name} ${match[1]}`
+            })
+            .find(Boolean) ?? "Unknown browser"
     const device = devices.find((d) => userAgent.includes(d))
     return device ? `${browser} on ${device}` : browser
 }
@@ -372,6 +375,7 @@ const createLog = (file: string) => {
                 build,
                 browser: describeBrowser(String(details.userAgent)),
                 startedAt: now,
+                lastSeenAt: now,
                 resizes: 0,
                 errors: 0,
             })
@@ -408,7 +412,7 @@ const createLog = (file: string) => {
 
     const checkForQuietPages = () =>
         visits.forEach((visit) => {
-            if (Date.now() - visit.lastSeenAt! > QUIET_MS) {
+            if (Date.now() - visit.lastSeenAt > QUIET_MS) {
                 setCrashed(visit, "the page stopped responding")
             }
         })
@@ -422,7 +426,7 @@ const createLog = (file: string) => {
                 browser: visit.browser,
                 id: visit.id,
                 seconds: Math.round(
-                    (visit.lastSeenAt! - visit.startedAt) / 1000
+                    (visit.lastSeenAt - visit.startedAt) / 1000
                 ),
                 resizes: visit.resizes,
                 errors: visit.errors,

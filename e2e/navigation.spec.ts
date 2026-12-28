@@ -267,7 +267,7 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
             const checkFrame = () => {
                 const title = document.querySelector("h1")?.textContent
                 const position = Math.round(window.scrollY)
-                const positions = (window.scrollPositions[title!] ??= [])
+                const positions = (window.scrollPositions[String(title)] ??= [])
                 if (!positions.includes(position)) positions.push(position)
                 requestAnimationFrame(checkFrame)
             }
