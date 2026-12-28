@@ -79,12 +79,12 @@ export const collections: Collection[] = fs
 
 export const nostalgia = collections.find(({ title }) => title === "Nostalgia")!
 
-// Every page on the site, e.g. src/pages/photography/index.js -> /photography
+// Every page on the site, e.g. src/pages/photography/index.tsx -> /photography
 export const pagePaths = (
     fs.readdirSync(PAGES_DIR, { recursive: true }) as string[]
 )
-    .filter((file) => file.endsWith(".js"))
-    .map((file) => `/${file.replace(/(\/?index)?\.js$/, "")}`)
+    .filter((file) => file.endsWith(".tsx"))
+    .map((file) => `/${file.replace(/(\/?index)?\.tsx$/, "")}`)
     .concat(collections.map((collection) => collection.path))
 
 /**

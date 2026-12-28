@@ -15,7 +15,7 @@ import {
     postTitle,
 } from "./style.scss"
 
-/** Matches the query in pages/photography/collections.js */
+/** Matches the query in pages/photography/collections.tsx */
 export type CollectionPostData = {
     fields: { slug: string }
     frontmatter: {

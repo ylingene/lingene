@@ -1,19 +1,20 @@
 import React from "react"
-import { graphql } from "gatsby"
-import PropTypes from "prop-types"
+import { graphql, type HeadProps, type PageProps } from "gatsby"
 
 import { ACCENT_BLUE } from "../../utils/defs"
 import Seo from "../../components/seo"
 import Portfolio from "../../components/portfolio/portfolio"
 import { getMetaImage } from "../../utils/utils"
+import type { HeaderProps } from "../../components/header/header"
+import type { Photo } from "../../types/photo"
 
-const headerData = {
+const headerData: HeaderProps = {
     accentColor: ACCENT_BLUE,
     title: "Gallery",
     sectionTitle: "Photography",
 }
 
-const Photography = ({ data }) => {
+const Photography = ({ data }: PageProps<PhotographyData>) => {
     return (
         <Portfolio
             headerData={headerData}
@@ -23,21 +24,9 @@ const Photography = ({ data }) => {
     )
 }
 
-Photography.propTypes = {
-    data: PropTypes.shape({
-        allFile: PropTypes.shape({
-            nodes: PropTypes.arrayOf(
-                PropTypes.shape({
-                    childrenYaml: PropTypes.array,
-                })
-            ),
-        }),
-    }).isRequired,
-}
-
 export default Photography
 
-const PhotographyHead = ({ data }) => (
+const PhotographyHead = ({ data }: HeadProps<PhotographyData>) => (
     <Seo
         title={`${headerData.sectionTitle} ${headerData.title}`}
         description="Lingene's photography portfolio."
@@ -45,9 +34,11 @@ const PhotographyHead = ({ data }) => (
     />
 )
 
-PhotographyHead.propTypes = Photography.propTypes
-
 export const Head = PhotographyHead
+
+type PhotographyData = {
+    allFile: { nodes: { childrenYaml: Photo[] }[] }
+}
 
 export const pageQuery = graphql`
     query {

@@ -8,11 +8,25 @@
 import React from "react"
 import { useLocation } from "@reach/router"
 import { useStaticQuery, graphql } from "gatsby"
-import PropTypes from "prop-types"
 
-const Seo = ({ description, hasUrl = true, metaImage, title }) => {
+import type { OriginalImage } from "../types/photo"
+
+type SiteQuery = {
+    site: {
+        siteMetadata: { title: string; description: string; siteUrl: string }
+    }
+}
+
+type SeoProps = {
+    description?: string
+    hasUrl?: boolean
+    metaImage?: OriginalImage & { alt: string }
+    title?: string
+}
+
+const Seo = ({ description, hasUrl = true, metaImage, title }: SeoProps) => {
     const { pathname } = useLocation()
-    const { site } = useStaticQuery(graphql`
+    const { site } = useStaticQuery<SiteQuery>(graphql`
         query {
             site {
                 siteMetadata {
@@ -65,10 +79,13 @@ const Seo = ({ description, hasUrl = true, metaImage, title }) => {
                         property="og:image"
                         content={`${site.siteMetadata.siteUrl}${metaImage.src}`}
                     />
-                    <meta property="og:image:width" content={metaImage.width} />
+                    <meta
+                        property="og:image:width"
+                        content={String(metaImage.width)}
+                    />
                     <meta
                         property="og:image:height"
-                        content={metaImage.height}
+                        content={String(metaImage.height)}
                     />
                     <meta property="og:image:alt" content={metaImage.alt} />
                 </>
@@ -82,18 +99,6 @@ const Seo = ({ description, hasUrl = true, metaImage, title }) => {
             )}
         </>
     )
-}
-
-Seo.propTypes = {
-    description: PropTypes.string,
-    hasUrl: PropTypes.bool,
-    metaImage: PropTypes.shape({
-        src: PropTypes.string,
-        height: PropTypes.number,
-        width: PropTypes.number,
-        alt: PropTypes.string,
-    }),
-    title: PropTypes.string,
 }
 
 export default Seo
