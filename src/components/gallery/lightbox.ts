@@ -1,11 +1,22 @@
 import { getImage } from "gatsby-plugin-image"
-import PhotoSwipeLightbox from "photoswipe/lightbox"
+import type { PhotoSwipeOptions } from "photoswipe"
+import PhotoSwipeLightbox, { type Content } from "photoswipe/lightbox"
+
+import type { PhotoImage } from "../../types/photo"
+
+// A slide's content, with the <picture> that's added below. PhotoSwipe also allows
+// slides that aren't images, but galleries here only have photos, so `element` is
+// always an <img>.
+type PictureContent = Content & {
+    element: HTMLImageElement
+    pictureElement?: HTMLPictureElement
+}
 
 // A dynamic import, so PhotoSwipe is built as its own file and the page can load
 // without waiting for it. Every call shares one download, unless it fails.
 const importPhotoSwipe = () => import("photoswipe")
 
-const PHOTOSWIPE_OPTIONS = {
+const PHOTOSWIPE_OPTIONS: PhotoSwipeOptions = {
     zoom: false,
     counter: false,
     bgOpacity: 0.95,
@@ -34,17 +45,17 @@ export const HOVER_WARM_DELAY_MS = 50
 /**
  * Gets the necessary data for Photoswipe from the corresponding image
  *
- * @param {string} alt - alt text for the image
- * @param {object} image - Gatsby Image object
+ * @param alt - alt text for the image
+ * @param image - Gatsby Image object
  * @returns object of props to be passed into the Photoswipe child link elements
  */
-export const getLightboxData = (alt, image) => {
-    const gatsbyImage = getImage(image)
+export const getLightboxData = (alt: string, image: PhotoImage) => {
+    const gatsbyImage = getImage(image)!
     return {
-        href: gatsbyImage.images.fallback.src,
+        href: gatsbyImage.images.fallback!.src,
         "data-pswp-height": gatsbyImage.height,
         "data-pswp-width": gatsbyImage.width,
-        "data-pswp-srcset": gatsbyImage.images.fallback.srcSet,
+        "data-pswp-srcset": gatsbyImage.images.fallback!.srcSet,
         // "data-pswp-avif-src": gatsbyImage.images.sources[0].srcSet,
         // "data-pswp-webp-src": gatsbyImage.images.sources[1].srcSet,
         "data-pswp-alt": alt,
@@ -58,15 +69,18 @@ export const getLightboxData = (alt, image) => {
  * Don't call decode() here. The thumbnail often shows the same file, and Safari can
  * draw it blank while the file is being decoded.
  *
- * @param {PhotoSwipeLightbox} lightbox - initialized lightbox
- * @param {int} index - index of the image in the displayed gallery
+ * @param lightbox - initialized lightbox
+ * @param index - index of the image in the displayed gallery
  */
-export const warmImage = (lightbox, index) => {
+export const warmImage = (
+    lightbox: PhotoSwipeLightbox | null,
+    index: number
+) => {
     if (!lightbox || lightbox.pswp) return // not ready, or already open
 
     // Set on every call, since filtering changes which images are in the gallery
     lightbox.options.dataSource = {
-        gallery: document.getElementById(GALLERY_ID),
+        gallery: document.getElementById(GALLERY_ID)!,
     }
     lightbox.lazyLoadData(lightbox.getItemData(index), index)
 }
@@ -108,13 +122,13 @@ const initializeLightbox = () => {
     lightbox.addFilter("itemData", (itemData) => {
         // itemData.webpSrc = itemData.element.dataset.pswpWebpSrc
         // itemData.avifSrc = itemData.element.dataset.pswpAvifSrc
-        itemData.alt = itemData.element.dataset.pswpAlt
+        itemData.alt = itemData.element!.dataset.pswpAlt
         return itemData
     })
 
     // use <picture> instead of <img> for webp images
     lightbox.on("contentLoadImage", (e) => {
-        const { content } = e
+        const { content } = e as { content: PictureContent }
 
         // prevent to stop the default behavior
         e.preventDefault()
@@ -133,9 +147,9 @@ const initializeLightbox = () => {
         content.element = document.createElement("img")
         // Decode while drawing, so the slide isn't blank until decoding finishes
         content.element.decoding = "sync"
-        content.element.src = content.data.src
-        content.element.srcset = content.data.srcset
-        content.element.setAttribute("alt", content.data.alt)
+        content.element.src = content.data.src!
+        content.element.srcset = content.data.srcset!
+        content.element.setAttribute("alt", content.data.alt!)
         content.element.className = "pswp__img"
 
         // content.pictureElement.appendChild(sourceAvif)
@@ -173,7 +187,7 @@ const initializeLightbox = () => {
 
     // by default PhotoSwipe appends <img>, but we want to append <picture>
     lightbox.on("contentAppendImage", (e) => {
-        const { content } = e
+        const { content } = e as { content: PictureContent }
         if (content.pictureElement && !content.pictureElement.parentNode) {
             e.preventDefault()
 
@@ -194,7 +208,7 @@ const initializeLightbox = () => {
                 content.element.style.height = "auto"
             }
 
-            content.slide.container.appendChild(content.pictureElement)
+            content.slide!.container.appendChild(content.pictureElement)
         }
     })
 
@@ -202,7 +216,7 @@ const initializeLightbox = () => {
     // by default PhotoSwipe removes <img>,
     // but we want to remove <picture>
     lightbox.on("contentRemove", (e) => {
-        const { content } = e
+        const { content } = e as { content: PictureContent }
         if (content.pictureElement && content.pictureElement.parentNode) {
             e.preventDefault()
             content.pictureElement.remove()
