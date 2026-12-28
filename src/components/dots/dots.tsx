@@ -1,7 +1,7 @@
 import classNames from "classnames/bind"
 import React from "react"
-import PropTypes from "prop-types"
 
+import type { LocationProps } from "../../types/location"
 import { COLLECTIONS, ILLUSTRATIONS, PHOTOGRAPHY } from "../../utils/defs"
 import { getPage } from "../../utils/utils"
 
@@ -21,37 +21,30 @@ const cx = classNames.bind({
     largeDot,
 })
 
-const Dot = ({ className, colorClassName, isLarge = false }) => (
+type ColorDotProps = {
+    className?: string
+    isLarge?: boolean
+}
+
+type DotProps = ColorDotProps & { colorClassName: string }
+
+const Dot = ({ className, colorClassName, isLarge = false }: DotProps) => (
     <div className={cx(className, colorClassName, { largeDot: isLarge })}></div>
 )
 
-Dot.propTypes = {
-    className: PropTypes.string,
-    colorClassName: PropTypes.string.isRequired,
-    isLarge: PropTypes.bool,
-}
-
-const colorDotPropTypes = {
-    className: PropTypes.string,
-    isLarge: PropTypes.bool,
-}
-
-export const BlueDot = ({ className, isLarge = false }) => (
+export const BlueDot = ({ className, isLarge = false }: ColorDotProps) => (
     <Dot className={className} colorClassName={blueDot} isLarge={isLarge} />
 )
-BlueDot.propTypes = colorDotPropTypes
 
-export const GreenDot = ({ className, isLarge = false }) => (
+export const GreenDot = ({ className, isLarge = false }: ColorDotProps) => (
     <Dot className={className} colorClassName={greenDot} isLarge={isLarge} />
 )
-GreenDot.propTypes = colorDotPropTypes
 
-export const RedDot = ({ className, isLarge = false }) => (
+export const RedDot = ({ className, isLarge = false }: ColorDotProps) => (
     <Dot className={className} colorClassName={redDot} isLarge={isLarge} />
 )
-RedDot.propTypes = colorDotPropTypes
 
-const Dots = ({ location }) => {
+const Dots = ({ location }: LocationProps) => {
     const currentPage = getPage(location)
     return (
         <div className={navigationDots}>
@@ -66,12 +59,6 @@ const Dots = ({ location }) => {
             </div>
         </div>
     )
-}
-
-Dots.propTypes = {
-    location: PropTypes.shape({
-        pathname: PropTypes.string,
-    }).isRequired,
 }
 
 export default Dots

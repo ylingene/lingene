@@ -1,6 +1,5 @@
 import classNames from "classnames/bind"
 import React from "react"
-import PropTypes from "prop-types"
 
 import { ACCENT_BLUE, ACCENT_GREEN, ACCENT_RED } from "../../utils/defs"
 
@@ -19,14 +18,28 @@ const cx = classNames.bind({
     borderRed,
 })
 
-const getBorderClasses = (accentColor) =>
+type AccentColor = typeof ACCENT_BLUE | typeof ACCENT_GREEN | typeof ACCENT_RED
+
+type HeaderProps = {
+    accentColor: AccentColor
+    title: string
+    sectionTitle: string
+    description?: string
+}
+
+const getBorderClasses = (accentColor: AccentColor) =>
     cx({
         borderBlue: accentColor === ACCENT_BLUE,
         borderGreen: accentColor === ACCENT_GREEN,
         borderRed: accentColor === ACCENT_RED,
     })
 
-const Header = ({ accentColor, title, sectionTitle, description = `` }) => (
+const Header = ({
+    accentColor,
+    title,
+    sectionTitle,
+    description = ``,
+}: HeaderProps) => (
     <header className={headerStyle}>
         <div className={titleStyle}>
             <div className={getBorderClasses(accentColor)}></div>
@@ -38,13 +51,5 @@ const Header = ({ accentColor, title, sectionTitle, description = `` }) => (
         {!!description && <div className={descriptionStyle}>{description}</div>}
     </header>
 )
-
-Header.propTypes = {
-    accentColor: PropTypes.oneOf([ACCENT_BLUE, ACCENT_GREEN, ACCENT_RED])
-        .isRequired,
-    title: PropTypes.string.isRequired,
-    sectionTitle: PropTypes.string.isRequired,
-    description: PropTypes.string,
-}
 
 export default Header
