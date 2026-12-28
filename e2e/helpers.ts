@@ -12,7 +12,6 @@ const PAGES_DIR = path.join(ROOT, "src/pages")
 /** One photo in a gallery */
 export type Photo = {
     alt: string
-    /** Used for filtering. Missing in galleries that don't set it. */
     type?: string
     fileName: string
 }
