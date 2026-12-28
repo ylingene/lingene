@@ -102,7 +102,6 @@ type CollectionData = {
         frontmatter: {
             title: string
             date: string
-            /** Null in collections that don't set it */
             description: string | null
             hero: { childImageSharp: { original: OriginalImage } }
             heroAlt: string
