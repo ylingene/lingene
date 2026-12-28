@@ -22,6 +22,7 @@ type WebpackRule = {
     exclude?: object
     loader?: string
     options?: object
+    parser?: object
 }
 
 /** The parts of webpack's config that are used here */
@@ -129,6 +130,14 @@ export const onCreateWebpackConfig: GatsbyNode["onCreateWebpackConfig"] = ({
         loader: siteRequire.resolve(`@svgr/webpack`),
         // Keep each icon as it's drawn. SVGO would remove its viewBox and title.
         options: { svgo: false },
+    })
+
+    // Fail the build when a file imports a name that doesn't exist, such as a
+    // misspelled class name from a stylesheet. Webpack would otherwise only warn, and
+    // the element would lose its styles.
+    config.module.rules.push({
+        include: path.resolve(`./src`),
+        parser: { exportsPresence: `error` },
     })
 
     // gatsby-plugin-image only needs React's non-streaming server renderer, so
