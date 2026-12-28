@@ -15,13 +15,13 @@ import {
     header as headerStyle,
 } from "./style.scss"
 
-type AdjacentPost = {
+export type AdjacentPost = {
     fields: { slug: string }
     frontmatter: { title: string }
 }
 
-/** Matches the context in gatsby-node.js. The first and last pages lack one link. */
-type CollectionPageContext = {
+/** Matches the context in gatsby-node.ts. The first and last pages lack one link. */
+export type CollectionPageContext = {
     slug: string
     previous: AdjacentPost | null
     next: AdjacentPost | null

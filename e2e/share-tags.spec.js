@@ -2,8 +2,10 @@ import fs from "fs"
 import path from "path"
 import { test, expect } from "@playwright/test"
 import sharp from "sharp"
-import { siteMetadata } from "../gatsby-config"
+import gatsbyConfig from "../gatsby-config"
 import { PUBLIC_DIR, blockPhotoDownloads, pagePaths } from "./helpers"
+
+const { siteMetadata } = gatsbyConfig
 
 // These pages have no share image today. Remove a page once it has one.
 const PAGES_WITHOUT_IMAGE = ["/404", "/illustrations"]

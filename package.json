@@ -62,7 +62,6 @@
     ],
     "*.{json,md,css,scss}": "prettier --write"
   },
-  "main": "n/a",
   "scripts": {
     "build": "gatsby build",
     "deploy": "gatsby build && gh-pages -d public",
