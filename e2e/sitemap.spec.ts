@@ -17,12 +17,12 @@ const { siteMetadata } = gatsbyConfig
 
 const PAGES_NOT_LISTED = ["/404", "/illustrations"]
 
-const getFile = (url) => {
+const getFile = (url: string) => {
     expect(url).toMatch(new RegExp(`^${siteMetadata.siteUrl}/`))
     return path.join(PUBLIC_DIR, decodeURI(new URL(url).pathname))
 }
 
-const matchAll = (text, regex) =>
+const matchAll = (text: string, regex: RegExp) =>
     [...text.matchAll(regex)].map(([, match]) => match)
 
 const readSitemap = () => {
@@ -86,7 +86,7 @@ test.describe("sitemap", () => {
 
         const { photoUrls } = readSitemap().find(({ url }) =>
             url.endsWith(nostalgia.path)
-        )
+        )!
         expect(photoUrls).toEqual(
             sources.map((src) => `${siteMetadata.siteUrl}${src}`)
         )

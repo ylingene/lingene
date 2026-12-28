@@ -9,7 +9,7 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 - `REUSE_SERVER=1 yarn test`: tests whatever is already being served on port 9000, without rebuilding. Changes made since that build aren't tested.
 - `yarn test:visual:update`: rebuilds, then replaces the saved screenshots. See below before running it.
 - `node scripts/compare-builds.mts current=<folder> fix=<folder>`: serves builds side by side to compare by hand, and logs resizes, errors and possible crashes in each open page. Add `--lan` to open them on a phone, or `--help` for the other options. When testing is done, delete the copied builds, after checking that nothing else uses them. The `debugging-workflow` skill explains how to use it.
-- `yarn lint`: checks the JavaScript and TypeScript with ESLint.
+- `yarn lint`: checks the code with ESLint.
 - `yarn format:check`: checks formatting. `yarn format` fixes it.
 - `yarn typecheck`: checks the types in TypeScript files. Gatsby doesn't check them when it builds, so a type error won't stop `yarn test`.
 
@@ -34,7 +34,7 @@ The images in `e2e/screenshots/` are the expected look of the main pages, with p
 
 Never add to these to get a pass:
 
-- `PAGES_WITHOUT_IMAGE` and `PAGES_WITH_LARGE_IMAGE` in `share-tags.spec.js` list pages with known share image problems. Remove a page once it's fixed.
+- `PAGES_WITHOUT_IMAGE` and `PAGES_WITH_LARGE_IMAGE` in `share-tags.spec.ts` list pages with known share image problems. Remove a page once it's fixed.
 
 ## Deploying
 
