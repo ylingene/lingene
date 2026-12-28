@@ -21,7 +21,6 @@ export type CollectionPostData = {
     frontmatter: {
         date: string
         title: string
-        /** Null in collections that don't set it */
         description: string | null
         location: string
         backgroundColor: string
