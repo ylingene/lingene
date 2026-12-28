@@ -1,5 +1,6 @@
 import path from "path"
 import { test, expect } from "@playwright/test"
+import type { Page, ViewportSize } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
@@ -66,7 +67,7 @@ const screens = [
  * and shows when the page is ready: the footer has the year the site was built
  * until the page's JavaScript has run.
  */
-const openPage = async (page, url, viewport) => {
+const openPage = async (page: Page, url: string, viewport: ViewportSize) => {
     await page.clock.setFixedTime("2020-06-01")
     await page.setViewportSize(viewport)
     await page.goto(url)

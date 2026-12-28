@@ -119,7 +119,7 @@ iOS 27.2.1 with Chrome 160 and Firefox Focus 155, in December 2026:
   send `resize` later. Chrome keeps sending it for about 0.3 seconds, while its toolbars move.
 - `window.innerHeight` can still be the old height just after a rotation.
 - The browser can scroll the page by itself, which looks the same to the page as the user scrolling.
-- Playwright's WebKit doesn't do any of this. `reportResizesLate` in `e2e/gallery-layout.spec.js`
+- Playwright's WebKit doesn't do any of this. `reportResizesLate` in `e2e/gallery-layout.spec.ts`
   imitates it.
 
 ## 9. When done

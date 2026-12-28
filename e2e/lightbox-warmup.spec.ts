@@ -1,5 +1,6 @@
 import path from "path"
 import { test, expect } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
@@ -12,6 +13,19 @@ import {
     openGallery,
     photographyPhotos,
 } from "./helpers"
+import type { Photo } from "./helpers"
+
+// What the tests record inside the page
+declare global {
+    interface Window {
+        /** Images the warm-up loads. See recordWarmUps. */
+        warmUps: HTMLImageElement[]
+        /** A copy of warmUps from when the finger lifts */
+        warmedByTouch: HTMLImageElement[]
+        /** How many times a lightbox image's decode() was called */
+        decodeCount: number
+    }
+}
 
 /**
  * Hovering, touching or focusing a photo loads the file the lightbox would show,
@@ -22,7 +36,7 @@ import {
 // Repeated from the site on purpose: changing the delay there should fail here
 const HOVER_DELAY_MS = 50
 
-const findPhoto = (name) =>
+const findPhoto = (name: string) =>
     photographyPhotos.findIndex(({ fileName }) => fileName === `${name}.jpg`)
 
 /**
@@ -32,27 +46,32 @@ const findPhoto = (name) =>
  * Opening the lightbox loads images the same way, and clicking a photo focuses
  * it, so tests must read this before clicking.
  */
-const recordWarmUps = (page) =>
+const recordWarmUps = (page: Page) =>
     page.addInitScript(() => {
         window.warmUps = []
         const { prototype } = HTMLImageElement
-        const srcset = Object.getOwnPropertyDescriptor(prototype, "srcset")
+        const srcset = Object.getOwnPropertyDescriptor(prototype, "srcset")!
         Object.defineProperty(prototype, "srcset", {
             ...srcset,
-            set(value) {
-                srcset.set.call(this, value)
+            set(this: HTMLImageElement, value: string) {
+                srcset.set!.call(this, value)
                 window.warmUps.push(this)
             },
         })
     })
 
-const getWarmUpCount = (page) => page.evaluate(() => window.warmUps.length)
+const getWarmUpCount = (page: Page) =>
+    page.evaluate(() => window.warmUps.length)
 
 /**
  * Waits for the only warm-up to finish, and returns the file it loaded.
- * @param {string} list - window property with the recorded warm-ups
+ * @param list - window property with the recorded warm-ups
  */
-const getWarmedFile = async (page, { fileName }, list = "warmUps") => {
+const getWarmedFile = async (
+    page: Page,
+    { fileName }: Photo,
+    list: "warmUps" | "warmedByTouch" = "warmUps"
+) => {
     const getWarmUps = () =>
         page.evaluate(
             (list) =>
@@ -69,14 +88,14 @@ const getWarmedFile = async (page, { fileName }, list = "warmUps") => {
     return (await getWarmUps())[0]
 }
 
-const getShownFile = async (page, photo) => {
+const getShownFile = async (page: Page, photo: Photo) => {
     await expectPhotoShown(page, photo)
     return getLightbox(page)
         .getByRole("img")
-        .evaluate((img) => img.currentSrc)
+        .evaluate((img: HTMLImageElement) => img.currentSrc)
 }
 
-const openPhotography = async (page) => {
+const openPhotography = async (page: Page) => {
     await recordWarmUps(page)
     await openGallery(page, "/photography", photographyPhotos.length)
     await page.evaluate(() => {
@@ -85,7 +104,11 @@ const openPhotography = async (page) => {
 }
 
 // Returns the file, for tests that check more about it
-const expectHoverWarmsShownFile = async (page, index, photo) => {
+const expectHoverWarmsShownFile = async (
+    page: Page,
+    index: number,
+    photo: Photo
+) => {
     await getPhotos(page).nth(index).hover()
     const warmedFile = await getWarmedFile(page, photo)
 
@@ -101,13 +124,13 @@ const PHOTOSWIPE_FILE = path.relative(ROOT, require.resolve("photoswipe"))
  * Fails the first download of PhotoSwipe, and counts them all. Its file is found
  * with the build's source maps, which list the files each script was built from.
  */
-const failFirstPhotoSwipeDownload = async (page) => {
+const failFirstPhotoSwipeDownload = async (page: Page) => {
     const downloads = { count: 0 }
     await page.route("**/*.js", async (route) => {
         const sourceMap = await route.fetch({
             url: `${route.request().url()}.map`,
         })
-        const { sources } = sourceMap.ok()
+        const { sources }: { sources: string[] } = sourceMap.ok()
             ? await sourceMap.json()
             : { sources: [] }
         if (!sources.some((source) => source.endsWith(PHOTOSWIPE_FILE))) {
@@ -135,7 +158,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
 
                 const thumbnailFile = await getPhotoImages(page)
                     .nth(index)
-                    .evaluate((img) => img.currentSrc)
+                    .evaluate((img: HTMLImageElement) => img.currentSrc)
                 expect(thumbnailFile).toContain(`/${name}.jpg`)
                 expect(warmedFile).not.toBe(thumbnailFile)
             })
@@ -192,7 +215,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         const thumbnail = getPhotoImages(page).nth(index)
 
         // The first request for this photo is the thumbnail's. Never answer it.
-        let thumbnailFile
+        let thumbnailFile: string | undefined
         await page.route(`**/${photo.fileName}`, (route) => {
             const file = route.request().url()
             thumbnailFile = thumbnailFile ?? file
@@ -205,7 +228,9 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         const errors = collectErrors(page)
         await getPhotos(page).nth(index).hover()
         await getWarmedFile(page, photo)
-        expect(await thumbnail.evaluate((img) => img.complete)).toBe(false)
+        expect(
+            await thumbnail.evaluate((img: HTMLImageElement) => img.complete)
+        ).toBe(false)
         expect(errors).toEqual([])
     })
 
@@ -274,7 +299,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
         test("and again on opening a photo if that failed", async ({
             page,
         }) => {
-            const uncaughtErrors = []
+            const uncaughtErrors: string[] = []
             page.on("pageerror", (error) => uncaughtErrors.push(error.message))
             const downloads = await failFirstPhotoSwipeDownload(page)
             await openGallery(page, "/photography", photographyPhotos.length)
@@ -288,7 +313,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
     })
 
     test.describe("timing", () => {
-        const openAndPauseClock = async (page) => {
+        const openAndPauseClock = async (page: Page) => {
             await page.clock.install({ time: "2020-06-01T00:00:00" })
             await openPhotography(page)
             await page.clock.pauseAt("2020-06-01T01:00:00")
@@ -339,7 +364,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
                     wrapper.append(cover)
                 })
             const image = getPhotoImages(page).nth(3)
-            const { width, height } = await image.boundingBox()
+            const { width, height } = (await image.boundingBox())!
 
             // hover() checks that the element is the one under the mouse
             await getPhotos(page).nth(3).locator("span").hover()
