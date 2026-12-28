@@ -62,7 +62,6 @@ Only Yarn may change `yarn.lock`. Never edit it with an editor, shell command or
 - Indirect packages: run `yarn upgrade` with no package names. It can also move direct packages within their ranges, so list those in the PR. To force one version, ask before adding `resolutions` to `package.json`.
 - Rebase conflicts in `yarn.lock`: resolve `package.json` first, then run `yarn install`.
 - To see which version is installed, use `yarn why <package>`.
-- Keep TypeScript on 6.0 until `typescript-eslint` supports version 7.
 
 ## Not covered by the tests
 
