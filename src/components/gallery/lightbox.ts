@@ -4,8 +4,9 @@ import PhotoSwipeLightbox, { type Content } from "photoswipe/lightbox"
 
 import type { PhotoImage } from "../../types/photo"
 
-// PhotoSwipe's own type doesn't have the <picture> added below, and its element
-// isn't always an <img>. Here it is, because galleries only have photos.
+// A slide's content, with the <picture> that's added below. PhotoSwipe also allows
+// slides that aren't images, but galleries here only have photos, so `element` is
+// always an <img>.
 type PictureContent = Content & {
     element: HTMLImageElement
     pictureElement?: HTMLPictureElement
