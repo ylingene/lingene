@@ -20,7 +20,7 @@ import type { Collection } from "./helpers"
 declare global {
     interface Window {
         frameCounts: { total: number; empty: number }
-        /** Every scroll position each gallery is shown at, by title */
+        /** Every scroll position each gallery is shown at, keyed by gallery title */
         scrollPositions: Record<string, number[]>
         photoWidths: Set<number>
         isSameLoad: boolean
@@ -267,7 +267,6 @@ test.describe("between galleries", { tag: ["@webkit", "@firefox"] }, () => {
             const checkFrame = () => {
                 const title = document.querySelector("h1")?.textContent
                 const position = Math.round(window.scrollY)
-                // Without a title the key is "undefined", which fails the check below
                 const positions = (window.scrollPositions[title!] ??= [])
                 if (!positions.includes(position)) positions.push(position)
                 requestAnimationFrame(checkFrame)
@@ -374,7 +373,6 @@ test("page title, description and share tags change with the page", async ({
         await expect(page.locator("html")).toHaveAttribute("lang", "en")
 
         const { current, built } = await page.evaluate(async () => {
-            // Each kind of tag only has some of these
             type Tag = HTMLElement & {
                 content?: string
                 href?: string

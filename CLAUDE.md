@@ -1,6 +1,6 @@
 # Working on this site
 
-A Gatsby photo portfolio, written in TypeScript. Browser tests in `e2e/` check the built site.
+A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 
 ## Commands
 
