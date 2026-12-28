@@ -1,7 +1,6 @@
 import React from "react"
 import { Link, useStaticQuery, graphql } from "gatsby"
-import { GatsbyImage } from "gatsby-plugin-image"
-import PropTypes from "prop-types"
+import { GatsbyImage, type IGatsbyImageData } from "gatsby-plugin-image"
 
 import Container from "../container/container"
 import { BlueDot, RedDot } from "../dots/dots"
@@ -23,7 +22,18 @@ import {
     wrapper,
 } from "./style.scss"
 
-const Picture = ({ author, image }) => (
+type ProfileQuery = {
+    profilePicture: { childImageSharp: { gatsbyImageData: IGatsbyImageData } }
+    site: { siteMetadata: { author: { name: string } } }
+}
+
+const Picture = ({
+    author,
+    image,
+}: {
+    author: { name: string }
+    image: IGatsbyImageData
+}) => (
     <div className={square}>
         <GatsbyImage
             image={image}
@@ -33,13 +43,6 @@ const Picture = ({ author, image }) => (
         />
     </div>
 )
-
-Picture.propTypes = {
-    author: PropTypes.shape({
-        name: PropTypes.string,
-    }).isRequired,
-    image: PropTypes.object.isRequired,
-}
 
 const AboutMe = () => (
     <div className={aboutMe}>
@@ -83,7 +86,7 @@ const Works = () => (
 )
 
 const About = () => {
-    const data = useStaticQuery(graphql`
+    const data = useStaticQuery<ProfileQuery>(graphql`
         query ProfileQuery {
             profilePicture: file(absolutePath: { regex: "/lingene.jpg/" }) {
                 childImageSharp {

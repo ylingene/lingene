@@ -1,10 +1,10 @@
 import { Link } from "gatsby"
 import { GatsbyImage } from "gatsby-plugin-image"
 import React from "react"
-import PropTypes from "prop-types"
 
+import type { PhotoImage } from "../../types/photo"
 import Container from "../container/container"
-import Header from "../header/header"
+import Header, { type HeaderProps } from "../header/header"
 
 import {
     header,
@@ -15,20 +15,42 @@ import {
     postTitle,
 } from "./style.scss"
 
+/** Matches the query in pages/photography/collections.js */
+export type CollectionPostData = {
+    fields: { slug: string }
+    frontmatter: {
+        date: string
+        title: string
+        description: string | null
+        location: string
+        backgroundColor: string
+        hero: Pick<PhotoImage, "childImageSharp">
+        heroAlt: string
+    }
+}
+
+type CollectionProps = {
+    headerData: HeaderProps
+    posts: CollectionPostData[]
+}
+
 /**
  * Gets the loading behavior of the given image. Earlier images should be loaded
  * ASAP for a better user experience (reduce Largest Contentful Paint).
  * Both mobile and desktop will see at most 2 posts in the initial viewport, so
  * eager load them.
- * @param {int} i - index of the photo in the gallery. Used to determine whether
+ * @param i - index of the photo in the gallery. Used to determine whether
  * to eager load the image or not.
  * @returns string "eager" or "lazy" denoting to eager or lazy loading the image
  */
-const getImageLoadBehavior = (i) => {
+const getImageLoadBehavior = (i: number) => {
     return i < 2 ? "eager" : "lazy"
 }
 
-const CollectionPost = ({ frontmatter, fields }, i) => {
+const CollectionPost = (
+    { frontmatter, fields }: CollectionPostData,
+    i: number
+) => {
     return (
         <article
             key={fields.slug}
@@ -53,51 +75,13 @@ const CollectionPost = ({ frontmatter, fields }, i) => {
     )
 }
 
-CollectionPost.propTypes = {
-    frontmatter: PropTypes.shape({
-        date: PropTypes.string.isRequired,
-        title: PropTypes.string.isRequired,
-        description: PropTypes.string,
-        location: PropTypes.string.isRequired,
-        backgroundColor: PropTypes.string.isRequired,
-        hero: PropTypes.shape({
-            childImageSharp: PropTypes.shape({
-                gatsbyImageData: PropTypes.object.isRequired,
-            }).isRequired,
-        }).isRequired,
-        heroAlt: PropTypes.string.isRequired,
-    }).isRequired,
-    fields: PropTypes.shape({
-        slug: PropTypes.string.isRequired,
-    }).isRequired,
-}
-
-const Collection = ({ headerData, posts }) => {
+const Collection = ({ headerData, posts }: CollectionProps) => {
     return (
         <Container>
             <Header {...headerData} />
             {posts.map((post, i) => CollectionPost(post, i))}
         </Container>
     )
-}
-
-Collection.propTypes = {
-    headerData: PropTypes.shape({
-        description: PropTypes.string,
-        sectionTitle: PropTypes.string.isRequired,
-        title: PropTypes.string.isRequired,
-    }).isRequired,
-    posts: PropTypes.arrayOf(
-        PropTypes.shape({
-            frontmatter: PropTypes.shape({
-                hero: PropTypes.shape({
-                    childImageSharp: PropTypes.shape({
-                        gatsbyImageData: PropTypes.object.isRequired,
-                    }).isRequired,
-                }).isRequired,
-            }),
-        })
-    ).isRequired,
 }
 
 export default Collection
