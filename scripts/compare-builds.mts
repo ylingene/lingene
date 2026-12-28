@@ -103,7 +103,8 @@ type Build = { name: string; folder: string }
 
 /**
  * Runs inside the page, before the site's own code, so it can't use anything from
- * outside this function, except types. Node removes those before it's sent.
+ * outside this function. Types are the exception: Node removes type annotations, such
+ * as `logPath: string`, when it loads this script, so the page never gets them.
  */
 const recordPage = ({
     logPath,

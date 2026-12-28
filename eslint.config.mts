@@ -28,8 +28,8 @@ export default defineConfig([
             react.configs.flat.recommended,
             jsxA11y.flatConfigs.recommended,
         ],
-        // The cast is needed because ESLint's type doesn't allow the plugin's nested
-        // `configs.flat`
+        // The cast is needed because this plugin groups some configs under `configs.flat`,
+        // which ESLint's plugin type doesn't allow
         plugins: { "react-hooks": reactHooks as ESLint.Plugin },
         languageOptions: {
             ecmaVersion: 2021,
