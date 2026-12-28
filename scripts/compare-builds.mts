@@ -62,8 +62,10 @@ type Position = {
     middle?: number
 }
 
-/** `ms` is the time since the page's width started to change */
-type Frame = Position & { ms: number }
+type Frame = Position & {
+    /** Time since the page's width started to change */
+    ms: number
+}
 
 type Recording = { startedAt: number; changedAt?: number; frames: Frame[] }
 

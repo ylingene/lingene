@@ -20,10 +20,12 @@ export type AdjacentPost = {
     frontmatter: { title: string }
 }
 
-/** Matches the context in gatsby-node.ts. The first and last pages lack one link. */
+/** Matches the context in gatsby-node.ts */
 export type CollectionPageContext = {
     slug: string
+    /** The next older collection. Null on the oldest. */
     previous: AdjacentPost | null
+    /** The next newer collection. Null on the newest. */
     next: AdjacentPost | null
 }
 

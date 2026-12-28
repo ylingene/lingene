@@ -27,9 +27,8 @@ test.use({ javaScriptEnabled: false })
 
 const getImageSize = async (file: string) => {
     const { width, height, orientation } = await sharp(file).metadata()
-    // Orientations 5 and up mean the photo is stored on its side. Photos without one
-    // aren't, and `undefined >= 5` is false.
-    return orientation! >= 5
+    // Orientations 5 and up mean the photo is stored on its side
+    return orientation && orientation >= 5
         ? { width: height, height: width }
         : { width, height }
 }

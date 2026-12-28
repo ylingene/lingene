@@ -2,7 +2,7 @@ import { Link } from "gatsby"
 import { GatsbyImage } from "gatsby-plugin-image"
 import React from "react"
 
-import type { PhotoImage } from "../../types/photo"
+import type { CollectionPostData } from "../../pages/photography/collections"
 import Container from "../container/container"
 import Header, { type HeaderProps } from "../header/header"
 
@@ -14,20 +14,6 @@ import {
     postDetail,
     postTitle,
 } from "./style.scss"
-
-/** Matches the query in pages/photography/collections.tsx */
-export type CollectionPostData = {
-    fields: { slug: string }
-    frontmatter: {
-        date: string
-        title: string
-        description: string | null
-        location: string
-        backgroundColor: string
-        hero: Pick<PhotoImage, "childImageSharp">
-        heroAlt: string
-    }
-}
 
 type CollectionProps = {
     headerData: HeaderProps

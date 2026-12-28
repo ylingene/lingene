@@ -21,11 +21,21 @@ export type Gallery = { title: string; path: string; photos: Photo[] }
 
 export type Collection = Gallery & { date: string }
 
-/** One photo in a gallery yaml file. `image` is its path. */
-type YamlPhoto = { alt: string; type?: string; image: string }
+/** One photo in a gallery yaml file */
+type YamlPhoto = {
+    alt: string
+    type?: string
+    /** Path of the photo */
+    image: string
+}
 
-/** The top of a collection's index.md. `photos` is the path of its gallery. */
-type CollectionFrontmatter = { date: string; title: string; photos: string }
+/** The top of a collection's index.md */
+type CollectionFrontmatter = {
+    date: string
+    title: string
+    /** Path of the collection's gallery */
+    photos: string
+}
 
 const readFile = (...paths: string[]) =>
     fs.readFileSync(path.join(...paths), "utf8")

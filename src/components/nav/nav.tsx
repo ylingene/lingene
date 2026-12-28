@@ -49,7 +49,7 @@ type NavLinkProps = Omit<GatsbyLinkProps<unknown>, "ref"> & {
     linkStyles?: string | ArgumentArray
 }
 
-type LinkGetProps = NonNullable<NavLinkProps["getProps"]>
+type GetLinkProps = NonNullable<NavLinkProps["getProps"]>
 
 /**
  * Returns the base or all styles, including active styles, based on an exact or partial match
@@ -61,7 +61,7 @@ type LinkGetProps = NonNullable<NavLinkProps["getProps"]>
  * @returns object containing the className to apply to the link component
  */
 const isActive =
-    (baseStyles: string, allStyles: string, path: string): LinkGetProps =>
+    (baseStyles: string, allStyles: string, path: string): GetLinkProps =>
     ({ isCurrent, location }) => {
         const isPartiallyActive = location.pathname === `${path}/`
         const appliedStyles =
