@@ -48,6 +48,10 @@ jobs:
               if: ${{ !cancelled() && steps.install.outcome == 'success' }}
               run: yarn format:check
 
+            - name: Check types
+              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+              run: yarn typecheck
+
     test:
         # Playwright only supports specific Ubuntu versions, so don't use "latest"
         runs-on: ubuntu-24.04
@@ -82,7 +86,7 @@ jobs:
             - name: Identify the photos
               id: photos
               env:
-                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js') }}
+                  SETUP: ${{ hashFiles('.nvmrc', 'package.json', 'yarn.lock', 'gatsby-*.js', 'gatsby-*.ts', 'gatsby-*.tsx') }}
               run: |
                   key=$(scripts/photos-key.sh)
                   {
