@@ -58,7 +58,7 @@ const SHARE_IMAGE_WIDTH = 1200
 
 /**
  * Gets the file to show when a page is shared on social media. Uses the 1200px wide
- * file, because WhatsApp doesn't show images over about 600 KB. Photos narrower than
+ * file to stay under the 600kb limit for platforms like WhatsApp. Photos narrower than
  * that use their full size.
  *
  * @param image - image queried with ImageFragment
