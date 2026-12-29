@@ -116,11 +116,15 @@ const countRows = (page: Page) => page.evaluate(() => window.countRows())
  */
 const recordLayouts = (page: Page) =>
     page.evaluate(() => {
+        const gallery = document.querySelector("#pswp-gallery")!
         window.layoutCount = 0
-        new MutationObserver(() => window.layoutCount++).observe(
-            document.querySelector("#pswp-gallery")!,
-            { subtree: true, attributeFilter: ["style"] }
-        )
+        new MutationObserver((changes) => {
+            // The gallery sets photo sizes on its direct children. Gatsby changes the
+            // opacity of the images inside them to fade them in, which isn't a layout.
+            if (changes.some(({ target }) => target.parentNode === gallery)) {
+                window.layoutCount++
+            }
+        }).observe(gallery, { subtree: true, attributeFilter: ["style"] })
 
         window.getHeight = () =>
             document.querySelector<HTMLElement>("#pswp-gallery")!.offsetHeight
