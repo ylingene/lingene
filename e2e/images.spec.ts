@@ -1,3 +1,4 @@
+import path from "path"
 import { test, expect } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
 import {
@@ -111,7 +112,7 @@ test.describe("photos that load right away", () => {
                 .slice(0, loadedCount)
                 .map(({ fileName }) => fileName)
             await page.route(/\.jpg$/, (route) =>
-                allowed.includes(route.request().url().split("/").pop()!)
+                allowed.includes(path.basename(route.request().url()))
                     ? route.continue()
                     : route.abort()
             )
