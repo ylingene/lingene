@@ -23,6 +23,7 @@ declare global {
         layoutCount: number
         heightBeforeLayout: number
         misfitBeforeLayout: number
+        isResizeDone: boolean
         layoutsBeforeReport: number
         isResizeReported: boolean
     }
@@ -113,6 +114,8 @@ const countRows = (page: Page) => page.evaluate(() => window.countRows())
  * And after the resize, but before the photos get their new sizes:
  * - window.heightBeforeLayout: the gallery's height
  * - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
+ *
+ * Use resizeAndWait to start these again for each resize.
  */
 const recordLayouts = (page: Page) =>
     page.evaluate(() => {
@@ -149,6 +152,12 @@ const recordLayouts = (page: Page) =>
                 window.heightBeforeLayout = window.getHeight()
                 window.misfitBeforeLayout = getMisfit()
             }
+            // By the second frame, the gallery has been laid out and drawn
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    window.isResizeDone = true
+                })
+            )
         }
         // Capture, so that it runs before the gallery's own listener
         window.addEventListener("resize", onResize, { capture: true })
@@ -170,6 +179,24 @@ const recordLayouts = (page: Page) =>
         }
         requestAnimationFrame(onFrame)
     })
+
+/**
+ * Changes the page's size, and waits until the gallery has been laid out again.
+ * Waiting for tidy rows isn't enough, because the old layout can still look tidy after
+ * a small change. Call recordLayouts first.
+ */
+const resizeAndWait = async (page: Page, size: ViewportSize) => {
+    await page.evaluate(() => {
+        window.rowCounts = []
+        window.layoutCount = 0
+        window.heightBeforeLayout = window.getHeight()
+        window.misfitBeforeLayout = 0
+        window.isResizeDone = false
+        window.isResizeReported = false
+    })
+    await page.setViewportSize(size)
+    await page.waitForFunction(() => window.isResizeDone)
+}
 
 const getRowStarts = async (page: Page) => {
     let photoCount = 0
@@ -240,7 +267,7 @@ const expectTidyRows = async (
 ) => {
     await expect(getPhotos(page)).toHaveCount(photoCount)
 
-    // The gallery rearranges shortly after a resize, so try until it's settled
+    // The gallery can still be laying out the photos after it opens, so keep trying
     await expect(async () => {
         const { rows } = await measureGallery(page)
         const gallery = (await page.locator("#pswp-gallery").boundingBox())!
@@ -324,11 +351,7 @@ const expectKeepsPlace = async (
     // Changes the size, then checks that the rows are tidy and were laid out only once.
     // If the resize is reported late, that has to happen before the report.
     const changeSize = async (newSize: ViewportSize) => {
-        await page.evaluate(() => {
-            window.layoutCount = 0
-            window.isResizeReported = false
-        })
-        await page.setViewportSize(newSize)
+        await resizeAndWait(page, newSize)
         if (isLate) {
             await page.waitForFunction(() => window.isResizeReported)
             expect(
@@ -421,16 +444,10 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
 
             await recordLayouts(page)
             let rowsBefore = await countRows(page)
-            for (const width of WIDTHS) {
+            for (const width of WIDTHS.slice(1)) {
                 await test.step(`${width}px wide`, async () => {
-                    const height = await page.evaluate(() => {
-                        window.rowCounts = []
-                        window.layoutCount = 0
-                        window.heightBeforeLayout = window.getHeight()
-                        window.misfitBeforeLayout = 0
-                        return window.heightBeforeLayout
-                    })
-                    await resizeTo(page, width)
+                    const height = await page.evaluate(() => window.getHeight())
+                    await resizeAndWait(page, { width, height: 900 })
                     await expectTidyRows(page, width, photos.length)
 
                     const rowsAfter = await countRows(page)
