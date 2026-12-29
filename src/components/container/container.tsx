@@ -1,10 +1,7 @@
-import classNames from "classnames/bind"
+import classNames from "classnames"
 import React from "react"
 
 import { container } from "./style.scss"
-
-// This is called without bind(), which works but isn't allowed by its types
-type UnboundClassNames = OmitThisParameter<typeof classNames>
 
 const Container = ({
     children,
@@ -12,10 +9,6 @@ const Container = ({
 }: {
     children: React.ReactNode
     className?: string
-}) => (
-    <div className={(classNames as UnboundClassNames)(container, className)}>
-        {children}
-    </div>
-)
+}) => <div className={classNames(container, className)}>{children}</div>
 
 export default Container

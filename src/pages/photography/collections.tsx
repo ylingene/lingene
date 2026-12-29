@@ -3,10 +3,9 @@ import { graphql, type HeadProps, type PageProps } from "gatsby"
 
 import { ACCENT_RED } from "../../utils/defs"
 import Seo from "../../components/seo"
-import Collection, {
-    type CollectionPostData,
-} from "../../components/collection/collection"
+import Collection from "../../components/collection/collection"
 import type { HeaderProps } from "../../components/header/header"
+import type { PhotoImage } from "../../types/photo"
 
 const headerData: HeaderProps = {
     accentColor: ACCENT_RED,
@@ -49,6 +48,19 @@ const CollectionsHead = ({ data }: HeadProps<CollectionsData>) => (
 )
 
 export const Head = CollectionsHead
+
+export type CollectionPostData = {
+    fields: { slug: string }
+    frontmatter: {
+        date: string
+        title: string
+        description: string | null
+        location: string
+        backgroundColor: string
+        hero: Pick<PhotoImage, "childImageSharp">
+        heroAlt: string
+    }
+}
 
 type CollectionsData = {
     allMarkdownRemark: { nodes: CollectionPostData[] }

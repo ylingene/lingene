@@ -22,6 +22,29 @@ A Gatsby photo portfolio. Browser tests in `e2e/` check the built site.
 - Test what the code has to cope with, not a copy of how one browser or app version behaves. If a test is based on something seen in a real browser, note its version and the date in a comment.
 - When adding or changing a test, break the behavior it covers and check that the test fails. Then undo the break. If a fix has several parts, do this for each part, and say if no test covers one.
 
+## Where types go
+
+Keep a type close to the code it describes. Use the first rule that fits:
+
+1. Used in one file: define it there, and don't export it.
+2. Used elsewhere, but one file owns it: export it from that file, such as `HeaderProps` in `header.tsx`. The owner is the file that would be the reason for changing the type.
+3. Describes the result of one page's query: put it next to that query.
+4. Shared, with no clear owner: put it in `src/types/`, in a file named by topic, such as `photo.ts`. Don't collect unrelated types in one file.
+5. Describes imports that aren't TypeScript, such as `.svg`: use a `.d.ts` file in `src/types/`.
+
+Build on an existing type, such as with `Pick`, instead of copying it.
+
+## Code comments
+
+Write a comment only for what the code and names can't show, such as a workaround. If simpler code or a better name would remove the need for it, do that instead.
+
+- Write for someone who hasn't seen the pull request or the discussion behind it.
+- Name the thing. Avoid "it", "one", "here" or "this" unless the same sentence says what it means.
+- Say what would go wrong without the code, not only that it's needed.
+- Explain a tool's own terms, or leave them out.
+- Put a comment about a field on that field, as `/** */`.
+- Before committing, read each new comment without the code around it. If it doesn't make sense, rewrite or delete it.
+
 ## Screenshots
 
 The images in `e2e/screenshots/` are the expected look of the main pages, with photos hidden. They're compared on macOS only, and skipped elsewhere.

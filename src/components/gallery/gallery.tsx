@@ -208,7 +208,9 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
             className={galleryContainer}
             id={GALLERY_ID}
             onLoadCapture={(e) =>
-                loadedPhotos.add((e.target as Element).getAttribute("src")!)
+                loadedPhotos.add(
+                    (e.target as HTMLImageElement).getAttribute("src")!
+                )
             }
         >
             {/* useGallerySize watches this instead of the gallery. A ResizeObserver
