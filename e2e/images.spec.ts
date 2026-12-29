@@ -20,19 +20,20 @@ const openPhotography = (page: Page) =>
 
 /**
  * For each photo, returns the widths of the files the browser could choose from
- * and which one it chose, how many pixels wide the photo is shown, and how many
- * pixels wide the image's `sizes` attribute asks the file to be.
+ * and which one it chose, how many pixels wide the photo is shown, how many pixels
+ * wide the image's `sizes` attribute asks the file to be, and how many pixels wide
+ * the gallery or collection that the photo is in is.
  */
-const measureFiles = (page: Page) =>
-    getPhotoImages(page).evaluateAll((images: HTMLImageElement[]) =>
+const measureFiles = (photos: Locator) =>
+    photos.evaluateAll((images: HTMLImageElement[]) =>
         images.map((image) => {
-            // e.g. "/small.jpg 450w, /large.jpg 900w"
+            // e.g. "/small.jpg 640w, /large.jpg 1200w"
             const files = image.srcset.split(",").map((file) => {
                 const [url, width] = file.trim().split(/\s+/)
                 return { url: new URL(url, document.baseURI).href, width }
             })
 
-            // e.g. "(min-width: 1250px) 60vw, 100vw"
+            // e.g. "(min-width: 1250px) 60vw, 84vw"
             const [, size] = image.sizes
                 .split(",")
                 .map((rule) =>
@@ -47,6 +48,7 @@ const measureFiles = (page: Page) =>
             document.body.append(ruler)
             const asked = ruler.getBoundingClientRect().width
             ruler.remove()
+            const parent = image.closest("#pswp-gallery, article")!
 
             return {
                 alt: image.alt,
@@ -54,6 +56,8 @@ const measureFiles = (page: Page) =>
                 chosen: files.findIndex(({ url }) => url === image.currentSrc),
                 shown: image.getBoundingClientRect().width * devicePixelRatio,
                 asked: asked * devicePixelRatio,
+                available:
+                    parent.getBoundingClientRect().width * devicePixelRatio,
             }
         })
     )
@@ -231,38 +235,61 @@ test.describe("photo files are the right size for the screen", () => {
         { name: "2x desktop", viewport: DESKTOP, deviceScaleFactor: 2 },
         { name: "3x mobile", viewport: MOBILE, deviceScaleFactor: 3 },
     ]
+    const pages = [
+        {
+            name: "gallery photos",
+            path: "/photography",
+            count: photographyPhotos.length,
+        },
+        {
+            name: "collection covers",
+            path: "/photography/collections",
+            count: collections.length,
+        },
+    ]
     screens.forEach(({ name, viewport, deviceScaleFactor }) => {
         test.describe(name, () => {
             test.use({ viewport, deviceScaleFactor })
 
-            test("sharp enough, and not needlessly large", async ({ page }) => {
-                await openPhotography(page)
-                await scrollToEachImage(getPhotoImages(page))
+            pages.forEach(({ name, path, count }) => {
+                test(`${name} are sharp enough, and not needlessly large`, async ({
+                    page,
+                }) => {
+                    await page.goto(path)
+                    const images = page.locator("main img[data-main-image]")
+                    await expect(images).toHaveCount(count)
+                    await scrollToEachImage(images)
 
-                const photos = await measureFiles(page)
-                expect(photos).toHaveLength(photographyPhotos.length)
-                photos.forEach(({ alt, widths, chosen, shown, asked }) => {
-                    expect(chosen, `${alt}: file is in srcset`).not.toBe(-1)
+                    const photos = await measureFiles(images)
+                    expect(photos).toHaveLength(count)
+                    photos.forEach((photo) => {
+                        const { alt, widths, chosen, shown, asked } = photo
+                        expect(chosen, `${alt}: file is in srcset`).not.toBe(-1)
 
-                    const largest = widths[widths.length - 1]
-                    expect(
-                        widths[chosen],
-                        `${alt}: file is sharp enough`
-                    ).toBeGreaterThanOrEqual(Math.min(shown, largest))
+                        const largest = widths[widths.length - 1]
+                        expect(
+                            widths[chosen],
+                            `${alt}: file is sharp enough`
+                        ).toBeGreaterThanOrEqual(Math.min(shown, largest))
 
-                    // A photo is never wider than the window
-                    expect(
-                        asked,
-                        `${alt}: \`sizes\` asks for no more than the window's width`
-                    ).toBeLessThanOrEqual(viewport.width * deviceScaleFactor)
+                        // Allows for a pixel of rounding
+                        expect(
+                            asked,
+                            `${alt}: \`sizes\` asks for no more than the space there is`
+                        ).toBeLessThanOrEqual(photo.available + 1)
 
-                    // The smallest file that's as wide as `sizes` asks for
-                    const fits = widths.findIndex((width) => width >= asked)
-                    const ideal = fits === -1 ? widths.length - 1 : fits
-                    expect(
-                        chosen,
-                        `${alt}: file is at most one size too large`
-                    ).toBeLessThanOrEqual(ideal + 1)
+                        // The smallest file that's as wide as `sizes` asks for
+                        const fits = widths.findIndex((width) => width >= asked)
+                        const ideal = fits === -1 ? widths.length - 1 : fits
+                        expect(
+                            chosen,
+                            `${alt}: file is at most one size too large`
+                        ).toBeLessThanOrEqual(ideal + 1)
+                        expect(
+                            widths[chosen],
+                            `${alt}: file is at most 1.5 times as wide as \`sizes\` asks for`
+                        ).toBeLessThanOrEqual(asked * 1.5)
+                    })
                 })
             })
         })

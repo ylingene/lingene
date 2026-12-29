@@ -78,6 +78,13 @@ test.describe("link previews", () => {
             expect(imageUrl).toMatch(new RegExp(`^${siteMetadata.siteUrl}/`))
             expect(await getContent("og:image:alt")).toBeTruthy()
 
+            // Collections and the home page still share the original photo
+            if (pagePath === "/photography") {
+                expect(
+                    Number(await getContent("og:image:width"))
+                ).toBeLessThanOrEqual(1200)
+            }
+
             const { pathname } = new URL(imageUrl!)
             const file = path.join(PUBLIC_DIR, decodeURI(pathname))
             expect(fs.existsSync(file), `${file} exists`).toBe(true)

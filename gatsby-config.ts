@@ -130,6 +130,9 @@ export default {
             options: {
                 excludes: [`/illustrations`],
                 createLinkInHead: false,
+                // The sitemap only lists each photo's full-size file. Without
+                // outputPixelDensities, Gatsby would also make smaller ones that
+                // nothing uses.
                 query: `
                     {
                         site {
@@ -152,7 +155,9 @@ export default {
                                         childrenYaml {
                                             image {
                                                 childImageSharp {
-                                                    gatsbyImageData
+                                                    gatsbyImageData(
+                                                        outputPixelDensities: [1]
+                                                    )
                                                 }
                                             }
                                         }
@@ -170,7 +175,9 @@ export default {
                                 childrenYaml {
                                     image {
                                         childImageSharp {
-                                            gatsbyImageData
+                                            gatsbyImageData(
+                                                outputPixelDensities: [1]
+                                            )
                                         }
                                     }
                                 }
