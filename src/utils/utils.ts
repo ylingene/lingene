@@ -65,13 +65,22 @@ export const useMediaQuery = (query: string): boolean | null => {
  */
 export const getMetaImage = (images: Photo[]) => {
     const firstHorizontalImage = images.find(({ image }) => {
-        const { height, width } = image.childImageSharp.original
+        const { height, width } = image.childImageSharp.gatsbyImageData
         return width > height
     })
-    return (
-        firstHorizontalImage && {
-            ...firstHorizontalImage.image.childImageSharp.original,
-            alt: firstHorizontalImage.alt,
-        }
-    )
+    if (!firstHorizontalImage) return undefined
+
+    const { alt, image } = firstHorizontalImage
+    const {
+        height,
+        images: files,
+        width,
+    } = image.childImageSharp.gatsbyImageData
+    return {
+        src: files.fallback.src,
+        // Gatsby's sizes can be fractions, but the file's are whole pixels
+        height: Math.round(height),
+        width: Math.round(width),
+        alt,
+    }
 }

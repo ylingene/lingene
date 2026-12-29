@@ -17,7 +17,6 @@ const MAX_IMAGE_KB = 700
 // The share images on these pages are over the limit today. Remove a page once
 // its image is under the limit.
 const PAGES_WITH_LARGE_IMAGE = [
-    "/photography",
     "/photography/collections/beginning",
     "/photography/collections/golden-state",
 ]

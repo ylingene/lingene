@@ -22,6 +22,9 @@ export const imageFragment = graphql`
 /**
  * Used by components to provide image information (typically one image) so that social
  * media platforms can render them when sharing links.
+ *
+ * Only use this for share images. Asking for any part of `original` publishes the
+ * original file, even if only its width is used.
  */
 export const metaImageFragment = graphql`
     fragment MetaImageFragment on ImageSharp {
@@ -34,8 +37,7 @@ export const metaImageFragment = graphql`
 `
 
 /**
- * Used by components to render a image gallery, which provides information like imageFragment
- * and MetaImageFragment for each image in the gallery. Each gallery is defined in a yaml file.
+ * Used by components to render an image gallery. Each gallery is defined in a yaml file.
  */
 export const galleryImageFragment = graphql`
     fragment GalleryImageFragment on Yaml {
@@ -45,7 +47,6 @@ export const galleryImageFragment = graphql`
             id
             childImageSharp {
                 ...ImageFragment
-                ...MetaImageFragment
             }
         }
     }
