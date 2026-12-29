@@ -464,7 +464,7 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     expect(
                         await page.evaluate(() => window.layoutCount),
                         "times laid out"
-                    ).toBeLessThanOrEqual(1)
+                    ).toBe(1)
 
                     // Firefox can draw the page before the new layout, so rows
                     // that move by then would bounce, and photos that don't fit
