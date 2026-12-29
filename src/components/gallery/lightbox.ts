@@ -1,4 +1,3 @@
-import { getImage } from "gatsby-plugin-image"
 import type { PhotoSwipeOptions } from "photoswipe"
 import PhotoSwipeLightbox, { type Content } from "photoswipe/lightbox"
 
@@ -8,6 +7,7 @@ import type { PhotoImage } from "../../types/photo"
 // slides that aren't images, but galleries here only have photos, so `element` is
 // always an <img>.
 type PictureContent = Content & {
+    data: Required<Pick<Content["data"], "src" | "srcset" | "alt">>
     element: HTMLImageElement
     pictureElement?: HTMLPictureElement
 }
@@ -50,12 +50,12 @@ export const HOVER_WARM_DELAY_MS = 50
  * @returns object of props to be passed into the Photoswipe child link elements
  */
 export const getLightboxData = (alt: string, image: PhotoImage) => {
-    const gatsbyImage = getImage(image)!
+    const gatsbyImage = image.childImageSharp.gatsbyImageData
     return {
-        href: gatsbyImage.images.fallback!.src,
+        href: gatsbyImage.images.fallback.src,
         "data-pswp-height": gatsbyImage.height,
         "data-pswp-width": gatsbyImage.width,
-        "data-pswp-srcset": gatsbyImage.images.fallback!.srcSet,
+        "data-pswp-srcset": gatsbyImage.images.fallback.srcSet,
         // "data-pswp-avif-src": gatsbyImage.images.sources[0].srcSet,
         // "data-pswp-webp-src": gatsbyImage.images.sources[1].srcSet,
         "data-pswp-alt": alt,
@@ -147,9 +147,9 @@ const initializeLightbox = () => {
         content.element = document.createElement("img")
         // Decode while drawing, so the slide isn't blank until decoding finishes
         content.element.decoding = "sync"
-        content.element.src = content.data.src!
-        content.element.srcset = content.data.srcset!
-        content.element.setAttribute("alt", content.data.alt!)
+        content.element.src = content.data.src
+        content.element.srcset = content.data.srcset
+        content.element.setAttribute("alt", content.data.alt)
         content.element.className = "pswp__img"
 
         // content.pictureElement.appendChild(sourceAvif)
