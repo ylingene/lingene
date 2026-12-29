@@ -23,6 +23,7 @@ declare global {
         layoutCount: number
         heightBeforeLayout: number
         misfitBeforeLayout: number
+        isResizeDone: boolean
         layoutsBeforeReport: number
         isResizeReported: boolean
     }
@@ -113,14 +114,20 @@ const countRows = (page: Page) => page.evaluate(() => window.countRows())
  * And after the resize, but before the photos get their new sizes:
  * - window.heightBeforeLayout: the gallery's height
  * - window.misfitBeforeLayout: how badly photos fit their space (see getMisfit)
+ *
+ * Use resizeAndWait to start these again for each resize.
  */
 const recordLayouts = (page: Page) =>
     page.evaluate(() => {
+        const gallery = document.querySelector("#pswp-gallery")!
         window.layoutCount = 0
-        new MutationObserver(() => window.layoutCount++).observe(
-            document.querySelector("#pswp-gallery")!,
-            { subtree: true, attributeFilter: ["style"] }
-        )
+        new MutationObserver((changes) => {
+            // The gallery sets photo sizes on its direct children. Gatsby changes the
+            // opacity of the images inside them to fade them in, which isn't a layout.
+            if (changes.some(({ target }) => target.parentNode === gallery)) {
+                window.layoutCount++
+            }
+        }).observe(gallery, { subtree: true, attributeFilter: ["style"] })
 
         window.getHeight = () =>
             document.querySelector<HTMLElement>("#pswp-gallery")!.offsetHeight
@@ -145,6 +152,12 @@ const recordLayouts = (page: Page) =>
                 window.heightBeforeLayout = window.getHeight()
                 window.misfitBeforeLayout = getMisfit()
             }
+            // By the second frame, the gallery has been laid out and drawn
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    window.isResizeDone = true
+                })
+            )
         }
         // Capture, so that it runs before the gallery's own listener
         window.addEventListener("resize", onResize, { capture: true })
@@ -166,6 +179,24 @@ const recordLayouts = (page: Page) =>
         }
         requestAnimationFrame(onFrame)
     })
+
+/**
+ * Changes the page's size, and waits until the gallery has been laid out again.
+ * Waiting for tidy rows isn't enough, because the old layout can still look tidy after
+ * a small change. Call recordLayouts first.
+ */
+const resizeAndWait = async (page: Page, size: ViewportSize) => {
+    await page.evaluate(() => {
+        window.rowCounts = []
+        window.layoutCount = 0
+        window.heightBeforeLayout = window.getHeight()
+        window.misfitBeforeLayout = 0
+        window.isResizeDone = false
+        window.isResizeReported = false
+    })
+    await page.setViewportSize(size)
+    await page.waitForFunction(() => window.isResizeDone)
+}
 
 const getRowStarts = async (page: Page) => {
     let photoCount = 0
@@ -229,6 +260,45 @@ const reportResizesLate = (page: Page) =>
         window.addEventListener("resize", onResize, { capture: true })
     })
 
+/** Describes everything wrong with the gallery's rows. Empty if they're tidy. */
+const getRowProblems = async (page: Page, width: number) => {
+    const { rows } = await measureGallery(page)
+    const gallery = (await page.locator("#pswp-gallery").boundingBox())!
+    const problems: string[] = []
+
+    rows.forEach((row, i) => {
+        const rowWidth = row[row.length - 1].right - row[0].left
+        const unfilled = Math.abs(gallery.width - rowWidth)
+        // The last row can have fewer photos, so it doesn't have to be full
+        const isLastRow = i === rows.length - 1
+        if (!isLastRow && unfilled >= 1) {
+            problems.push(`${unfilled}px unfilled in row ${i + 1}`)
+        }
+
+        row.slice(1).forEach((photo, j) => {
+            const gap = photo.left - row[j].right
+            if (Math.abs(gap - PHOTO_GAP) >= 1) {
+                problems.push(`gap of ${gap}px between photos in row ${i + 1}`)
+            }
+        })
+
+        if (i > 0) {
+            const gap = row[0].top - rows[i - 1][0].bottom
+            if (Math.abs(gap - PHOTO_GAP) >= 1) {
+                problems.push(`gap of ${gap}px above row ${i + 1}`)
+            }
+        }
+    })
+
+    const photosInWidestRow = Math.max(...rows.map((row) => row.length))
+    const hasOnePhotoPerRow = photosInWidestRow === 1
+    const shouldHaveOnePhotoPerRow = width <= mobileSmall
+    if (hasOnePhotoPerRow !== shouldHaveOnePhotoPerRow) {
+        problems.push(`up to ${photosInWidestRow} photos per row`)
+    }
+    return problems
+}
+
 const expectTidyRows = async (
     page: Page,
     width: number,
@@ -236,42 +306,13 @@ const expectTidyRows = async (
 ) => {
     await expect(getPhotos(page)).toHaveCount(photoCount)
 
-    // The gallery rearranges shortly after a resize, so try until it's settled
-    await expect(async () => {
-        const { rows } = await measureGallery(page)
-        const gallery = (await page.locator("#pswp-gallery").boundingBox())!
-
-        // The last row can have fewer photos, so it doesn't have to be full
-        rows.slice(0, -1).forEach((row, i) => {
-            const rowWidth = row[row.length - 1].right - row[0].left
-            const unfilled = Math.abs(gallery.width - rowWidth)
-            expect(unfilled, `unfilled px in row ${i + 1}`).toBeLessThan(1)
+    // The gallery can still be laying out the photos after it opens, so keep trying
+    await expect
+        .poll(() => getRowProblems(page, width), {
+            message: `problems with rows at ${width}px wide`,
+            timeout: 10_000,
         })
-
-        rows.forEach((row, i) => {
-            row.slice(1).forEach((photo, j) => {
-                const gap = photo.left - row[j].right
-                expect(
-                    Math.abs(gap - PHOTO_GAP),
-                    `gap of ${gap}px between photos in row ${i + 1}`
-                ).toBeLessThan(1)
-            })
-            if (i > 0) {
-                const gap = row[0].top - rows[i - 1][0].bottom
-                expect(
-                    Math.abs(gap - PHOTO_GAP),
-                    `gap of ${gap}px above row ${i + 1}`
-                ).toBeLessThan(1)
-            }
-        })
-
-        const photosInWidestRow = Math.max(...rows.map((row) => row.length))
-        if (width <= mobileSmall) {
-            expect(photosInWidestRow, "photos per row").toBe(1)
-        } else {
-            expect(photosInWidestRow, "photos per row").toBeGreaterThan(1)
-        }
-    }).toPass({ timeout: 10_000 })
+        .toEqual([])
 
     const sidewaysScroll = await page.evaluate(
         () =>
@@ -320,11 +361,7 @@ const expectKeepsPlace = async (
     // Changes the size, then checks that the rows are tidy and were laid out only once.
     // If the resize is reported late, that has to happen before the report.
     const changeSize = async (newSize: ViewportSize) => {
-        await page.evaluate(() => {
-            window.layoutCount = 0
-            window.isResizeReported = false
-        })
-        await page.setViewportSize(newSize)
+        await resizeAndWait(page, newSize)
         if (isLate) {
             await page.waitForFunction(() => window.isResizeReported)
             expect(
@@ -417,16 +454,10 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
 
             await recordLayouts(page)
             let rowsBefore = await countRows(page)
-            for (const width of WIDTHS) {
+            for (const width of WIDTHS.slice(1)) {
                 await test.step(`${width}px wide`, async () => {
-                    const height = await page.evaluate(() => {
-                        window.rowCounts = []
-                        window.layoutCount = 0
-                        window.heightBeforeLayout = window.getHeight()
-                        window.misfitBeforeLayout = 0
-                        return window.heightBeforeLayout
-                    })
-                    await resizeTo(page, width)
+                    const height = await page.evaluate(() => window.getHeight())
+                    await resizeAndWait(page, { width, height: 900 })
                     await expectTidyRows(page, width, photos.length)
 
                     const rowsAfter = await countRows(page)
@@ -443,7 +474,7 @@ test.describe("gallery layout", { tag: "@webkit" }, () => {
                     expect(
                         await page.evaluate(() => window.layoutCount),
                         "times laid out"
-                    ).toBeLessThanOrEqual(1)
+                    ).toBe(1)
 
                     // Firefox can draw the page before the new layout, so rows
                     // that move by then would bounce, and photos that don't fit
