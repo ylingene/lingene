@@ -260,6 +260,45 @@ const reportResizesLate = (page: Page) =>
         window.addEventListener("resize", onResize, { capture: true })
     })
 
+/** Describes everything wrong with the gallery's rows. Empty if they're tidy. */
+const getRowProblems = async (page: Page, width: number) => {
+    const { rows } = await measureGallery(page)
+    const gallery = (await page.locator("#pswp-gallery").boundingBox())!
+    const problems: string[] = []
+
+    rows.forEach((row, i) => {
+        const rowWidth = row[row.length - 1].right - row[0].left
+        const unfilled = Math.abs(gallery.width - rowWidth)
+        // The last row can have fewer photos, so it doesn't have to be full
+        const isLastRow = i === rows.length - 1
+        if (!isLastRow && unfilled >= 1) {
+            problems.push(`${unfilled}px unfilled in row ${i + 1}`)
+        }
+
+        row.slice(1).forEach((photo, j) => {
+            const gap = photo.left - row[j].right
+            if (Math.abs(gap - PHOTO_GAP) >= 1) {
+                problems.push(`gap of ${gap}px between photos in row ${i + 1}`)
+            }
+        })
+
+        if (i > 0) {
+            const gap = row[0].top - rows[i - 1][0].bottom
+            if (Math.abs(gap - PHOTO_GAP) >= 1) {
+                problems.push(`gap of ${gap}px above row ${i + 1}`)
+            }
+        }
+    })
+
+    const photosInWidestRow = Math.max(...rows.map((row) => row.length))
+    const hasOnePhotoPerRow = photosInWidestRow === 1
+    const shouldHaveOnePhotoPerRow = width <= mobileSmall
+    if (hasOnePhotoPerRow !== shouldHaveOnePhotoPerRow) {
+        problems.push(`up to ${photosInWidestRow} photos per row`)
+    }
+    return problems
+}
+
 const expectTidyRows = async (
     page: Page,
     width: number,
@@ -268,41 +307,12 @@ const expectTidyRows = async (
     await expect(getPhotos(page)).toHaveCount(photoCount)
 
     // The gallery can still be laying out the photos after it opens, so keep trying
-    await expect(async () => {
-        const { rows } = await measureGallery(page)
-        const gallery = (await page.locator("#pswp-gallery").boundingBox())!
-
-        // The last row can have fewer photos, so it doesn't have to be full
-        rows.slice(0, -1).forEach((row, i) => {
-            const rowWidth = row[row.length - 1].right - row[0].left
-            const unfilled = Math.abs(gallery.width - rowWidth)
-            expect(unfilled, `unfilled px in row ${i + 1}`).toBeLessThan(1)
+    await expect
+        .poll(() => getRowProblems(page, width), {
+            message: `problems with rows at ${width}px wide`,
+            timeout: 10_000,
         })
-
-        rows.forEach((row, i) => {
-            row.slice(1).forEach((photo, j) => {
-                const gap = photo.left - row[j].right
-                expect(
-                    Math.abs(gap - PHOTO_GAP),
-                    `gap of ${gap}px between photos in row ${i + 1}`
-                ).toBeLessThan(1)
-            })
-            if (i > 0) {
-                const gap = row[0].top - rows[i - 1][0].bottom
-                expect(
-                    Math.abs(gap - PHOTO_GAP),
-                    `gap of ${gap}px above row ${i + 1}`
-                ).toBeLessThan(1)
-            }
-        })
-
-        const photosInWidestRow = Math.max(...rows.map((row) => row.length))
-        if (width <= mobileSmall) {
-            expect(photosInWidestRow, "photos per row").toBe(1)
-        } else {
-            expect(photosInWidestRow, "photos per row").toBeGreaterThan(1)
-        }
-    }).toPass({ timeout: 10_000 })
+        .toEqual([])
 
     const sidewaysScroll = await page.evaluate(
         () =>
