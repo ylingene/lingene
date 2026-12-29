@@ -8,7 +8,7 @@ import {
     PHOTOGRAPHY,
 } from "./defs"
 import type { LocationProps } from "../types/location"
-import type { Photo, PhotoImage } from "../types/photo"
+import type { Photo, PhotoImage, ShareImage } from "../types/photo"
 
 export const getPage = (location: LocationProps["location"]) => {
     const path = location.pathname
@@ -68,7 +68,7 @@ const SHARE_IMAGE_WIDTH = 1200
 export const getShareImage = (
     { childImageSharp }: Pick<PhotoImage, "childImageSharp">,
     alt: string
-) => {
+): ShareImage => {
     const { height, images, width } = childImageSharp.gatsbyImageData
     // e.g. "/small.jpg 640w,\n/large.jpg 1200w"
     const file = images.fallback.srcSet

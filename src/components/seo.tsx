@@ -9,7 +9,7 @@ import React from "react"
 import { useLocation } from "@reach/router"
 import { useStaticQuery, graphql } from "gatsby"
 
-import type { OriginalImage } from "../types/photo"
+import type { ShareImage } from "../types/photo"
 
 type SiteQuery = {
     site: {
@@ -20,7 +20,7 @@ type SiteQuery = {
 type SeoProps = {
     description?: string
     hasUrl?: boolean
-    metaImage?: OriginalImage & { alt: string }
+    metaImage?: ShareImage
     title?: string
 }
 

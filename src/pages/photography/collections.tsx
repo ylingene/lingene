@@ -2,10 +2,11 @@ import React from "react"
 import { graphql, type HeadProps, type PageProps } from "gatsby"
 
 import { ACCENT_RED } from "../../utils/defs"
+import { getShareImage } from "../../utils/utils"
 import Seo from "../../components/seo"
 import Collection from "../../components/collection/collection"
 import type { HeaderProps } from "../../components/header/header"
-import type { OriginalImage, PhotoImage } from "../../types/photo"
+import type { PhotoImage } from "../../types/photo"
 
 const headerData: HeaderProps = {
     accentColor: ACCENT_RED,
@@ -28,7 +29,7 @@ const getMetaImageFromPost = (posts: CollectionPostData[]) => {
         return undefined
     }
     const { hero, heroAlt } = posts[0].frontmatter
-    return { ...hero.childImageSharp.original, alt: heroAlt }
+    return getShareImage(hero, heroAlt)
 }
 
 const Collections = ({ data }: PageProps<CollectionsData>) => {
@@ -57,11 +58,7 @@ export type CollectionPostData = {
         description: string | null
         location: string
         backgroundColor: string
-        hero: {
-            childImageSharp: PhotoImage["childImageSharp"] & {
-                original: OriginalImage
-            }
-        }
+        hero: Pick<PhotoImage, "childImageSharp">
         heroAlt: string
     }
 }
@@ -86,7 +83,6 @@ export const pageQuery = graphql`
                     hero {
                         childImageSharp {
                             ...ImageFragment
-                            ...MetaImageFragment
                         }
                     }
                     heroAlt

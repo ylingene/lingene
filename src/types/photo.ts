@@ -1,7 +1,12 @@
 import type { IGatsbyImageData } from "gatsby-plugin-image"
 
-/** The full-size image. Matches MetaImageFragment in utils/fragments.ts. */
-export type OriginalImage = { src: string; height: number; width: number }
+/** The image shown when a page is shared. See getShareImage in utils/utils.ts. */
+export type ShareImage = {
+    src: string
+    height: number
+    width: number
+    alt: string
+}
 
 /** Gatsby's type makes `fallback` optional, but images made by sharp always have it */
 type PhotoImageData = IGatsbyImageData & {

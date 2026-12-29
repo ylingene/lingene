@@ -5,7 +5,8 @@ import Container from "../components/container/container"
 import Gallery from "../components/gallery/gallery"
 import Seo from "../components/seo"
 import { COLLECTIONS_PATH } from "../utils/defs"
-import type { OriginalImage, Photo } from "../types/photo"
+import { getShareImage } from "../utils/utils"
+import type { Photo, PhotoImage } from "../types/photo"
 
 import {
     backLinkNavigation,
@@ -89,7 +90,7 @@ const CollectionTemplateHead = ({ data }: HeadProps<CollectionData>) => {
         <Seo
             title={title}
             description={description || excerpt}
-            metaImage={{ ...hero.childImageSharp.original, alt: heroAlt }}
+            metaImage={getShareImage(hero, heroAlt)}
         />
     )
 }
@@ -105,7 +106,7 @@ type CollectionData = {
             title: string
             date: string
             description: string | null
-            hero: { childImageSharp: { original: OriginalImage } }
+            hero: Pick<PhotoImage, "childImageSharp">
             heroAlt: string
             location: string
             /** Null in collections without a gallery */
@@ -126,7 +127,7 @@ export const pageQuery = graphql`
                 description
                 hero {
                     childImageSharp {
-                        ...MetaImageFragment
+                        ...ImageFragment
                     }
                 }
                 heroAlt
