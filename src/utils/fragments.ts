@@ -13,7 +13,7 @@ import { graphql } from "gatsby"
  * 84vw is the width of the page's container (components/container/style.scss).
  *
  * Each photo is resized to the widths in breakpoints that it's large enough for, and
- * to its full size.
+ * to its full size. getShareImage uses the 1200 one.
  *
  * See
  *   - Gatsby blog: https://www.gatsbyjs.com/blog/meet-new-gatsby-image/
