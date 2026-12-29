@@ -6,7 +6,14 @@
             "Bash(*--update-snapshots*)",
             "Bash(*playwright test* -u*)",
             "Bash(yarn test* -u*)",
-            "Edit(/e2e/screenshots/**)"
+            "Edit(/e2e/screenshots/**)",
+            "Bash(gh pr merge *)",
+            "Bash(gh pr -* merge *)",
+            "Bash(gh -* pr merge *)",
+            "Bash(gh stack merge *)",
+            "Bash(gh api */merge*)",
+            "Bash(gh api *mergePullRequest*)",
+            "mcp__*merge*"
         ],
         "deny": ["Read(**/yarn.lock)", "Edit(**/yarn.lock)"]
     },
