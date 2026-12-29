@@ -57,7 +57,7 @@ The images in `e2e/screenshots/` are the expected look of the main pages, with p
 
 Never add to these to get a pass:
 
-- `PAGES_WITHOUT_IMAGE` and `PAGES_WITH_LARGE_IMAGE` in `share-tags.spec.ts` list pages with known share image problems. Remove a page once it's fixed.
+- `PAGES_WITHOUT_IMAGE` in `share-tags.spec.ts` lists pages without a share image. Remove a page once it has one.
 
 ## Deploying
 

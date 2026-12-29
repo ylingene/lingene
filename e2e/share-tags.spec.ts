@@ -10,16 +10,9 @@ const { siteMetadata } = gatsbyConfig
 // These pages have no share image today. Remove a page once it has one.
 const PAGES_WITHOUT_IMAGE = ["/404", "/illustrations"]
 
-// WhatsApp only shows thumbnails of roughly 600 KB or less. Lower this limit as
-// photos are re-exported. 1 KB is 1000 bytes here, the same as in Finder.
-const MAX_IMAGE_KB = 700
-
-// The share images on these pages are over the limit today. Remove a page once
-// its image is under the limit.
-const PAGES_WITH_LARGE_IMAGE = [
-    "/photography/collections/beginning",
-    "/photography/collections/golden-state",
-]
+// WhatsApp only shows thumbnails of roughly 600 KB or less. 1 KB is 1000 bytes here,
+// the same as in Finder.
+const MAX_IMAGE_KB = 600
 
 // Sites that show link previews read the built HTML without running JavaScript
 test.use({ javaScriptEnabled: false })
@@ -78,6 +71,10 @@ test.describe("link previews", () => {
             expect(imageUrl).toMatch(new RegExp(`^${siteMetadata.siteUrl}/`))
             expect(await getContent("og:image:alt")).toBeTruthy()
 
+            expect(
+                Number(await getContent("og:image:width"))
+            ).toBeLessThanOrEqual(1200)
+
             const { pathname } = new URL(imageUrl!)
             const file = path.join(PUBLIC_DIR, decodeURI(pathname))
             expect(fs.existsSync(file), `${file} exists`).toBe(true)
@@ -88,14 +85,7 @@ test.describe("link previews", () => {
 
             const imageKb = fs.statSync(file).size / 1000
             const imageInfo = `${path.basename(file)} is ${imageKb} KB`
-            if (PAGES_WITH_LARGE_IMAGE.includes(pagePath)) {
-                expect(
-                    imageKb,
-                    `${imageInfo}: remove ${pagePath} from PAGES_WITH_LARGE_IMAGE`
-                ).toBeGreaterThanOrEqual(MAX_IMAGE_KB)
-            } else {
-                expect(imageKb, imageInfo).toBeLessThan(MAX_IMAGE_KB)
-            }
+            expect(imageKb, imageInfo).toBeLessThan(MAX_IMAGE_KB)
         })
     })
 })

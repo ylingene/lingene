@@ -207,24 +207,22 @@ test.describe("every image loads", () => {
     })
 })
 
-test("galleries don't publish original photos", () => {
-    // Asking for a photo's `original` publishes it. This checks what pages ask for,
-    // because Gatsby leaves files from earlier builds in public/static.
-    const countOriginals = (pagePath: string) => {
-        const file = path.join(
-            PUBLIC_DIR,
-            "page-data",
-            pagePath,
-            "page-data.json"
-        )
-        return fs.readFileSync(file, "utf8").split('"original":').length - 1
-    }
+test("the site doesn't publish original photos", () => {
+    // Asking for a photo's `original` publishes it. This checks what pages and
+    // components ask for, because Gatsby leaves files from earlier builds in
+    // public/static.
+    const dataDir = path.join(PUBLIC_DIR, "page-data")
+    const files = (
+        fs.readdirSync(dataDir, { recursive: true }) as string[]
+    ).filter((file) => file.endsWith(".json"))
+    expect(files).toContain(path.join("photography", "page-data.json"))
 
-    expect(countOriginals("/photography"), "/photography").toBe(0)
-    collections.forEach((collection) => {
-        // The cover, which is the share image
-        expect(countOriginals(collection.path), collection.path).toBe(1)
-    })
+    const filesWithOriginals = files.filter((file) =>
+        fs
+            .readFileSync(path.join(dataDir, file), "utf8")
+            .includes('"original":')
+    )
+    expect(filesWithOriginals).toEqual([])
 })
 
 test.describe("photo files are the right size for the screen", () => {

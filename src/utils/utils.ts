@@ -8,7 +8,7 @@ import {
     PHOTOGRAPHY,
 } from "./defs"
 import type { LocationProps } from "../types/location"
-import type { Photo } from "../types/photo"
+import type { Photo, PhotoImage, ShareImage } from "../types/photo"
 
 export const getPage = (location: LocationProps["location"]) => {
     const path = location.pathname
@@ -54,6 +54,37 @@ export const useMediaQuery = (query: string): boolean | null => {
     )
 }
 
+const SHARE_IMAGE_WIDTH = 1200
+
+/**
+ * Gets the file to show when a page is shared on social media. Uses the 1200px wide
+ * file to stay under the 600kb limit for platforms like WhatsApp. Photos narrower than
+ * that use their full size.
+ *
+ * @param image - image queried with ImageFragment
+ * @param alt - alt text for the image
+ * @returns object containing src, height, width, and alt attributes
+ */
+export const getShareImage = (
+    { childImageSharp }: Pick<PhotoImage, "childImageSharp">,
+    alt: string
+): ShareImage => {
+    const { height, images, width } = childImageSharp.gatsbyImageData
+    // e.g. "/small.jpg 640w,\n/large.jpg 1200w"
+    const file = images.fallback.srcSet
+        ?.split(",")
+        .map((entry) => entry.trim().split(" "))
+        .find(([, size]) => size === `${SHARE_IMAGE_WIDTH}w`)
+    const shareWidth = file ? SHARE_IMAGE_WIDTH : width
+    return {
+        src: file ? file[0] : images.fallback.src,
+        // Gatsby's sizes can be fractions, but the file's are whole pixels
+        height: Math.round((shareWidth / width) * height),
+        width: Math.round(shareWidth),
+        alt,
+    }
+}
+
 /**
  * Gets the first image's image data in the list of images that is a horizontal image.
  * This image will be used for the metadata image tags when sharing on social media,
@@ -68,19 +99,8 @@ export const getMetaImage = (images: Photo[]) => {
         const { height, width } = image.childImageSharp.gatsbyImageData
         return width > height
     })
-    if (!firstHorizontalImage) return undefined
-
-    const { alt, image } = firstHorizontalImage
-    const {
-        height,
-        images: files,
-        width,
-    } = image.childImageSharp.gatsbyImageData
-    return {
-        src: files.fallback.src,
-        // Gatsby's sizes can be fractions, but the file's are whole pixels
-        height: Math.round(height),
-        width: Math.round(width),
-        alt,
-    }
+    return (
+        firstHorizontalImage &&
+        getShareImage(firstHorizontalImage.image, firstHorizontalImage.alt)
+    )
 }
