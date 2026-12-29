@@ -5,7 +5,7 @@ import { ACCENT_RED } from "../../utils/defs"
 import Seo from "../../components/seo"
 import Collection from "../../components/collection/collection"
 import type { HeaderProps } from "../../components/header/header"
-import type { PhotoImage } from "../../types/photo"
+import type { OriginalImage, PhotoImage } from "../../types/photo"
 
 const headerData: HeaderProps = {
     accentColor: ACCENT_RED,
@@ -57,7 +57,11 @@ export type CollectionPostData = {
         description: string | null
         location: string
         backgroundColor: string
-        hero: Pick<PhotoImage, "childImageSharp">
+        hero: {
+            childImageSharp: PhotoImage["childImageSharp"] & {
+                original: OriginalImage
+            }
+        }
         heroAlt: string
     }
 }

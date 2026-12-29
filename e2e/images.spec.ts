@@ -1,9 +1,11 @@
+import fs from "fs"
 import path from "path"
 import { test, expect } from "@playwright/test"
 import type { Locator, Page } from "@playwright/test"
 import {
     DESKTOP,
     MOBILE,
+    PUBLIC_DIR,
     blockPhotoDownloads,
     breakpoints,
     collections,
@@ -198,6 +200,26 @@ test.describe("every image loads", () => {
             )
             expect(brokenImages).toEqual([])
         })
+    })
+})
+
+test("galleries don't publish original photos", () => {
+    // Asking for a photo's `original` publishes it. This checks what pages ask for,
+    // because Gatsby leaves files from earlier builds in public/static.
+    const countOriginals = (pagePath: string) => {
+        const file = path.join(
+            PUBLIC_DIR,
+            "page-data",
+            pagePath,
+            "page-data.json"
+        )
+        return fs.readFileSync(file, "utf8").split('"original":').length - 1
+    }
+
+    expect(countOriginals("/photography"), "/photography").toBe(0)
+    collections.forEach((collection) => {
+        // The cover, which is the share image
+        expect(countOriginals(collection.path), collection.path).toBe(1)
     })
 })
 

@@ -12,7 +12,6 @@ export type PhotoImage = {
     id: string
     childImageSharp: {
         gatsbyImageData: PhotoImageData
-        original: OriginalImage
     }
 }
 
