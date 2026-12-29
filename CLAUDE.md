@@ -63,6 +63,7 @@ Never add to these to get a pass:
 
 Merging to `master` publishes the site. Once the checks pass, the `deploy` job in `test.yml` publishes the build they ran on, about 7 minutes after the merge.
 
+- Never merge a pull request into `master` unless the user explicitly approves merging that pull request. Passing checks, an approving review or approval of an earlier pull request don't count. The same goes for turning on auto-merge or pushing straight to `master`.
 - Finish iPhone testing and run `yarn test` on a Mac before merging. CI doesn't compare the screenshots.
 - To undo a deploy, revert the commit on `master`.
 - If `master` moves on before a deploy starts, that deploy is skipped and the newer commit's run publishes instead.
