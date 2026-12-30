@@ -152,7 +152,7 @@ const Widow = ({ containerWidth, widowBoxes, boxSpacing }: WidowProps) => {
 }
 
 const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
-    const { containerRef, width, isMobileSmall, hasResized } =
+    const { containerRef, width, isMobileSmall, hasResized, setIsCovered } =
         useGallerySize(MOBILE_SMALL_QUERY)
     const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
@@ -168,11 +168,13 @@ const Gallery = ({ fluidImages }: { fluidImages: Photo[] }) => {
     useEffect(() => {
         const lightbox = initializeLightbox()
         lightboxRef.current = lightbox
+        lightbox.on("beforeOpen", () => setIsCovered(true))
+        lightbox.on("close", () => setIsCovered(false)) // Before it fades out
         return () => {
             lightbox.destroy()
             lightboxRef.current = null
         }
-    }, [])
+    }, [setIsCovered])
 
     // Filtering can remove a hovered link without a pointerleave event, leaving a
     // timer with an outdated index. Also runs on unmount. A layout effect, because

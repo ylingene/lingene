@@ -24,6 +24,21 @@
     }
 }
 
+// While an iPhone rotates, Safari moves elements with a fixed position by itself, and
+// draws the lightbox out of place until the animation ends. So on touch screens the
+// lightbox is part of the page, and followPage in lightbox.ts keeps it on screen.
+.pswp--touch {
+    overflow: visible;
+    position: absolute;
+
+    // Reaches past the top and bottom of the screen. Otherwise the gallery shows behind
+    // Safari's see-through toolbars, and around the lightbox during a rotation.
+    .pswp__bg {
+        height: 500%;
+        top: -200%;
+    }
+}
+
 .pswp__button--arrow .pswp__icn {
     height: 30px;
     width: 30px;

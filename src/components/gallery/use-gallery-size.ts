@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 // How long a rotation is treated as still happening. Until then:
@@ -57,13 +57,21 @@ const restorePlace = (place: Place | null) => {
  * browser can report them at different times.
  * @param mobileSmallQuery - media query for the small mobile breakpoint
  * @returns containerRef for the gallery's container, its width in pixels and
- * isMobileSmall, whether the query matches (both null until first measured), and
- * hasResized, whether either has changed since the gallery opened
+ * isMobileSmall, whether the query matches (both null until first measured),
+ * hasResized, whether either has changed since the gallery opened, and setIsCovered, to
+ * call when something starts or stops covering the whole gallery
  */
 export const useGallerySize = (mobileSmallQuery: string) => {
     const containerRef = useRef<HTMLDivElement>(null)
     const [size, setSize] = useState(lastSize)
     const [hasResized, setHasResized] = useState(false)
+    const isCovered = useRef(false)
+    const catchUp = useRef<() => void>(undefined)
+
+    const setIsCovered = useCallback((newIsCovered: boolean) => {
+        isCovered.current = newIsCovered
+        if (!newIsCovered) catchUp.current?.()
+    }, [])
 
     // Measures before the browser paints. The observer's first report is too late.
     useLayoutEffect(() => {
@@ -77,9 +85,17 @@ export const useGallerySize = (mobileSmallQuery: string) => {
 
         let place: Place | null = null
         let resizedAt = -Infinity
+        let hasMissedResize = false
         const isRotating = () => performance.now() - resizedAt < ROTATION_MS
 
         const onResize = () => {
+            // Wait until the lightbox closes. A new layout often scrolls the page up to
+            // find the user's place, and Firefox on iPhones then expands its top bar,
+            // which shrinks the photo in the lightbox.
+            if (isCovered.current) {
+                hasMissedResize = true
+                return
+            }
             const newSize = measure()
             if (
                 newSize.width !== lastSize.width ||
@@ -98,11 +114,21 @@ export const useGallerySize = (mobileSmallQuery: string) => {
             if (isRotating()) restorePlace(place)
         }
 
+        catchUp.current = () => {
+            if (!hasMissedResize) return
+            hasMissedResize = false
+            onResize()
+            // Rotating there and back leaves the same size, but can move the page
+            restorePlace(place)
+        }
+
         const onScroll = () => {
             // Only the user's scrolling changes the place, so that rotating back
             // returns to the same photo. These scrolls aren't the user's:
             // - After the new layout, by restorePlace or the browser
             if (isRotating()) return
+            // - While the gallery is covered, by the browser
+            if (hasMissedResize) return
             // - Before the new layout, by the browser. The width has already changed.
             if (measure().width !== lastSize.width) return
             place = getPlace(gallery)
@@ -114,11 +140,12 @@ export const useGallerySize = (mobileSmallQuery: string) => {
         const observer = new ResizeObserver(onResize)
         observer.observe(gallery.firstElementChild!)
         return () => {
+            catchUp.current = undefined
             window.removeEventListener("resize", onResize)
             window.removeEventListener("scroll", onScroll)
             observer.disconnect()
         }
     }, [mobileSmallQuery])
 
-    return { containerRef, ...size, hasResized }
+    return { containerRef, ...size, hasResized, setIsCovered }
 }

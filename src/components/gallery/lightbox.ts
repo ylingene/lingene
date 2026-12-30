@@ -86,6 +86,30 @@ export const warmImage = (
 }
 
 /**
+ * On touch screens, keeps the lightbox over the visible part of the page without using
+ * a fixed position. See .pswp--touch in photoswipe.scss for why.
+ *
+ * @param lightbox - lightbox that hasn't been opened yet
+ */
+const followPage = (lightbox: PhotoSwipeLightbox) => {
+    const moveToScreen = () => {
+        const { element, gestures } = lightbox.pswp!
+        if (!gestures.supportsTouch) return
+        element!.style.top = `${window.scrollY}px`
+        element!.style.height = `${window.innerHeight}px`
+    }
+    lightbox.on("firstUpdate", () => {
+        moveToScreen()
+        window.addEventListener("resize", moveToScreen)
+        window.addEventListener("scroll", moveToScreen)
+    })
+    lightbox.on("destroy", () => {
+        window.removeEventListener("resize", moveToScreen)
+        window.removeEventListener("scroll", moveToScreen)
+    })
+}
+
+/**
  * Creates and initializes the lightbox. The caller must call destroy() on it when
  * the component unmounts.
  *
@@ -222,6 +246,8 @@ const initializeLightbox = () => {
             content.pictureElement.remove()
         }
     })
+
+    followPage(lightbox)
 
     // managing the lightbox
     lightbox.init()
