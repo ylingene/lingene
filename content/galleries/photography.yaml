@@ -17,10 +17,10 @@
 - image: ../images/photography/california-2022/california-36.jpg
   alt: tennis court, Hearst Castle
   type: environment
-- image: ../images/photography/japan-2019/japan-3.jpg
+- image: ../images/photography/japan-2019/japan-03.jpg
   alt: Kamakura
   type: environment
-- image: ../images/photography/japan-2019/japan-6.jpg
+- image: ../images/photography/japan-2019/japan-06.jpg
   alt: Mt. Fuji
   type: landscape
 - image: ../images/photography/california-2021/sf_film-28.jpg
@@ -29,7 +29,7 @@
 - image: ../images/photography/california-2021/sf_film-29.jpg
   alt: Hyde St park
   type: environment
-- image: ../images/photography/japan-2018/japan-1-arashiyama.jpg
+- image: ../images/photography/japan-2018/japan-01-arashiyama.jpg
   alt: Arashiyama
   type: environment
 - image: ../images/photography/japan-2018/japan-46.jpg
@@ -47,10 +47,10 @@
 - image: ../images/photography/japan-2019/japan-44.jpg
   alt: Aoyama Cemetery
   type: environment
-- image: ../images/photography/japan-2019/japan-1.jpg
+- image: ../images/photography/japan-2019/japan-01.jpg
   alt: Saitama middle school
   type: environment
-- image: ../images/photography/japan-2019/japan-4-tokyo-tower.jpg
+- image: ../images/photography/japan-2019/japan-04-tokyo-tower.jpg
   alt: Tokyo Tower
   type: landscape
 - image: ../images/photography/washington-2022/washington-19.jpg

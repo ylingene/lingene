@@ -19,7 +19,7 @@ const NotFoundPage = () => {
                 <div>
                     <div style={{ maxWidth: 800 }}>
                         <StaticImage
-                            src="../../content/images/photography/japan-2018/japan-1-arashiyama.jpg"
+                            src="../../content/images/photography/japan-2018/japan-01-arashiyama.jpg"
                             alt="Arashiyama"
                         />
                     </div>
