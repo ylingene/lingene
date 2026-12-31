@@ -146,7 +146,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
     test.describe("hovering prepares the file the lightbox shows", () => {
         // The lightbox shows a larger file than the thumbnail for these photos,
         // so preparing the thumbnail's file by mistake would fail
-        ;["sf-14", "japan-1-arashiyama"].forEach((name) => {
+        ;["sf-14", "japan-01-arashiyama"].forEach((name) => {
             test(`for ${name}, on a 1x screen`, async ({ page }) => {
                 const index = findPhoto(name)
                 await openPhotography(page)
@@ -210,7 +210,7 @@ test.describe("lightbox warm-up", { tag: ["@webkit", "@firefox"] }, () => {
     test("loads the lightbox's file when the thumbnail hasn't loaded", async ({
         page,
     }) => {
-        const index = findPhoto("japan-1-arashiyama")
+        const index = findPhoto("japan-01-arashiyama")
         const photo = photographyPhotos[index]
         const thumbnail = getPhotoImages(page).nth(index)
 
